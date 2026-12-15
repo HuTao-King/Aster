@@ -3,6 +3,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Aster">
 <meta name="theme-color" content="#10101c"><meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Aster</title>
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon.png">
 <style>
 *{box-sizing:border-box}body{background:#10101c;color:#fafaff;margin:0;font:15px -apple-system,system-ui,sans-serif;color-scheme:dark}
 main{max-width:740px;margin:0 auto;padding:0 16px 60px}#head{padding:calc(14px + env(safe-area-inset-top)) 0 8px;background:#10101c;position:sticky;top:0;z-index:2}
@@ -19,16 +20,30 @@ input{font-size:16px;font-weight:400;width:100%;margin:12px 0}
 #more{margin-top:16px;width:100%}#detail{position:fixed;inset:0;background:#10101c;overflow:auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom));z-index:5}
 #detail h2{font-size:21px}#detail button{margin:4px 6px 5px 0}#detail .ep{display:block;text-align:left;width:100%}
 #detail .primary{background:#d8ff84;color:#12111e}button:disabled{opacity:.7}
+
+body{font-size:16px}#head{position:relative}#note{margin:10px 0;color:#ccc9de}
+#tabs{gap:3px}#tabs button{border-radius:10px}
+#home h2{font-size:19px;letter-spacing:-.3px;margin:22px 0 12px}
+#home .rail{display:flex;gap:12px;overflow:auto;scroll-snap-type:x proximity;scrollbar-width:none}
+.rail .tile{flex:0 0 clamp(118px,33vw,160px);scroll-snap-align:start}
+.rail .film{flex-basis:clamp(172px,55vw,238px)}
+.spot{isolation:isolate;position:relative;width:100%;aspect-ratio:1.65;max-height:330px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;overflow:hidden;padding:20px;border-radius:20px;text-align:left;background:#242338}
+.spot img,.spot:after{inset:0;position:absolute;width:100%;height:100%;object-fit:cover;z-index:-2}
+.spot:after{content:"";z-index:-1;background:linear-gradient(10deg,#090819 0%,#0a07177a 48%,transparent 85%)}
+.spot strong{font-size:24px;margin:4px 0 12px}.spot span{font-size:13px}.spot b{background:#d8ff84;color:#171623;border-radius:30px;padding:10px 18px}
+#filters{display:flex;gap:6px;overflow:auto;margin-bottom:12px}#filters:empty{display:none}#filters button{white-space:nowrap;min-height:40px;padding:8px 10px}#filters .on{background:#41335e;color:#ede2ff}
+.tile img{color:transparent;background:linear-gradient(145deg,#332e56,#252134)}
+#home{padding-top:6px}button:active{opacity:.8}#home:empty{display:none}
 </style></head>
 <body><main><div id="head"><div class="brand"><h1><span>✦</span> Aster</h1><button id="refresh">刷新</button></div>
-<input type="search" placeholder="搜索番名" id="q" aria-label="搜索番名"><div id="tabs"></div><div id="note"></div></div>
-<div id="list"></div><button id="more">加载更多</button></main>
+<input type="search" placeholder="搜索番名或关键词" id="q" aria-label="搜索番名"><div id="tabs"></div><div id="note"></div></div>
+<div id="home"></div><div id="filters"></div><div id="list"></div><button id="more">加载更多</button></main>
 <section id="detail" hidden></section><div id="player"></div>
 <script>
 /*PLAYER*/
 const library=/*DATA*/null;
-const $=id=>document.getElementById(id), tabs=['番剧','国创','在追','开放动画']
-let tab=0,limit=24,focusId=0
+const $=id=>document.getElementById(id), tabs=['番剧','国创','在追','开放动画','首页']
+let tab=4,mode=0,limit=24,focusId=0
 const saved=(key,def)=>{try{return JSON.parse(localStorage.getItem(key))??def}catch{return def}}
 const save=(key,val)=>{try{localStorage.setItem(key,JSON.stringify(val))}catch{}}
 const watched=saved('follows',{})
@@ -42,9 +57,44 @@ async function api(kind,id){
  if(!r.ok)throw Error()
  return r.json()
 }
+function recent(id){
+ save('recent',[id,...saved('recent',[]).filter(x=>x!==id)].slice(0,16))
+}
+function homePage(all){
+ const home=$('home'),films=library.films
+ const film=films[Math.floor((Date.now()+28800000)/86400000)%films.length]
+ const hero=button(home,'',()=>movie(film),'spot')
+ const image=document.createElement('img');image.src='data:image/jpeg;base64,'+film.cover;image.alt=''
+ hero.append(image)
+ for(const [tag,text] of [['span','今日短片  /  '+film.tag+'  /  '+Math.ceil(film.seconds/60)+' 分钟'],['strong',film.title],['b','立即播放']]){
+  const el=document.createElement(tag);el.textContent=text;hero.append(el)
+ }
+ const rail=(title,rows)=>{
+  if(!rows.length)return
+  const h=document.createElement('h2');h.textContent=title;home.append(h)
+  const strip=document.createElement('div');strip.className='rail';home.append(strip)
+  for(const r of rows.slice(0,12)){
+   const f=!Array.isArray(r)
+   const b=button(strip,'',()=>f?movie(r):detail(r),f?'tile film':'tile')
+   const i=document.createElement('img');i.alt='';i.loading='lazy';i.referrerPolicy='no-referrer'
+   i.src=f?'data:image/jpeg;base64,'+r.cover:r[4]+'@360w_480h_1c.webp'
+   const t=document.createElement('strong');t.textContent=f?r.title:r[1]
+   const c=document.createElement('small');c.textContent=f?(Math.round(saved('aster-time-'+r.id,0))?'看到 '+Math.floor(saved('aster-time-'+r.id,0)/60)+' 分钟':r.tag):r[2]+' '+r[3]
+   b.append(i,t,c)
+  }
+ }
+ rail('最近观看',saved('recent',[]).map(id=>films.find(r=>r.id===id)||all.find(r=>r[0]===id)).filter(Boolean))
+ rail('追番有更新',all.filter(r=>r[0] in watched&&watched[r[0]]!==r[2]))
+ rail('番剧更新',library.anime)
+ rail('国创更新',library.china)
+ rail('开放动画',films.filter(r=>r!==film))
+}
 function show(){
  const query=$('q').value.trim().toLowerCase()
  const all=library.anime.concat(library.china)
+ $('home').replaceChildren();$('list').replaceChildren();$('filters').replaceChildren()
+ $('note').hidden=tab===4&&!query;$('more').hidden=true
+ if(tab===4&&!query){homePage(all);return}
  let rows=tab===3?library.films:tab===2?all.filter(r=>r[0] in watched):query?all:tab?library.china:library.anime
  const seen=new Set()
  rows=rows.filter(r=>{
@@ -52,11 +102,16 @@ function show(){
    if(seen.has(r[0]))return false
    seen.add(r[0]);return (r[1]+' '+r[5]).toLowerCase().includes(query)
  })
+ if(tab!==3){
+  const labels=tab===2?['全部','有更新']:['全部','连载中','已完结','有备用源']
+  labels.forEach((name,n)=>button($('filters'),name,()=>{mode=n;limit=24;show()},mode===n?'on':''))
+  if(mode)rows=rows.filter(r=>tab===2?watched[r[0]]!==r[2]:mode===1?/更新至|连载/.test(r[2]):mode===2?/全\d+|完结/.test(r[2]):library.links[-r[0]]?.length)
+ }
  $('note').textContent=rows.length+' 条  /  '+(tab===3?'开放动画':new Date(library.time).toLocaleString('zh-CN'))
  $('list').replaceChildren()
  for(const r of rows.slice(0,limit)){
   const film=tab===3,card=button($('list'),'',()=>film?movie(r):detail(r),film?'tile film':'tile')
-  const img=document.createElement('img');img.loading='lazy';img.alt=''
+  const img=document.createElement('img');img.loading='lazy';img.referrerPolicy='no-referrer';img.alt=''
   img.src=film?'data:image/jpeg;base64,'+r.cover:r[4]+'@360w_480h_1c.webp'
   const title=document.createElement('strong');title.textContent=film?r.title:r[1]
   const caption=document.createElement('small')
@@ -67,10 +122,11 @@ function show(){
 }
 function start(...args){
  document.body.style.overflow='hidden'
- mountPlayer($('player'),...args,()=>{document.body.style.overflow=$('detail').hidden?'':'hidden'})
+ mountPlayer($('player'),...args,()=>{document.body.style.overflow=$('detail').hidden?'':'hidden';show()})
 }
 function movie(r){
- const urls=[r.url,...(library.mirrors[r.id]||[])]
+ recent(r.id)
+ const urls=[...(library.mirrors[r.id]||[]),r.url]
  start(r.title,0,r.id,r.creator+' / '+r.license+' / archive.org/details/'+r.id,urls.map((url,i)=>({name:i?'备用节点 '+i:'默认线路',url})),[])
 }
 async function detail(r){
@@ -85,20 +141,24 @@ async function detail(r){
  const info=document.createElement('p');info.className='meta';info.textContent='正在读取选集…';d.append(info)
  const sources=library.links[-sid]||[]
  try{
-  const data=await api('episodes',sid)
+  let data
+  try{data=await api('episodes',sid);if(Number(data.result?.season_id)!==Number(sid)||!data.result?.episodes?.length)throw Error()}
+  catch{data=saved('season'+sid,null);if(!data)throw Error()}
+  const reduced=data.result.episodes.map(x=>({id:x.ep_id||x.id,title:x.title,long_title:x.long_title,badge:x.badge}))
+  save('season'+sid,{result:{media_id:data.result.media_id,episodes:reduced}})
   if(focusId!==sid)return
   const eps=data.result.episodes.filter(x=>x.ep_id||x.id).reverse().map(x=>[x.ep_id||x.id,[/^\d+$/.test(x.title)?'第 '+x.title+' 集':x.title,x.long_title,x.badge].filter(Boolean).join('  ')])
   if(!eps.length)throw Error()
   if(sid in watched){watched[sid]=r[2];save('follows',watched)}
   info.textContent='最新在前'
-  const play=ep=>{save('last'+sid,ep[0]);start(title,sid,ep[0],ep[1],library.links[data.result.media_id]||sources,eps)}
+  const play=ep=>{recent(sid);save('last'+sid,ep[0]);start(title,sid,ep[0],ep[1],library.links[data.result.media_id]||sources,eps)}
   const last=eps.find(ep=>ep[0]===saved('last'+sid,null))
   if(last)button(d,'上次选择  '+last[1],()=>play(last),'ep primary')
   for(const ep of eps)button(d,ep[1],()=>play(ep),'ep')
  }catch{
   if(focusId!==sid)return
   info.textContent='暂时无法读取选集'
-  button(d,'重试',()=>detail(r));if(sources.length)button(d,'播放整季',()=>start(title,sid,0,title,sources,[]))
+  button(d,'重试',()=>detail(r));button(d,'打开播放器',()=>start(title,sid,0,title,[...sources],[]))
  }
 }
 async function update(){
@@ -119,7 +179,7 @@ function apply(delta){
  }
  library.time=delta.time
 }
-tabs.forEach((label,i)=>button($('tabs'),label,()=>{tab=i;limit=24;$('q').value='';[...$('tabs').children].forEach((b,j)=>b.classList.toggle('on',i===j));scrollTo(0,0);show()},i?'':'on'))
+[4,0,1,2,3].forEach((i,j)=>button($('tabs'),tabs[i],()=>{tab=i;mode=0;limit=24;$('q').value='';[...$('tabs').children].forEach((b,j)=>b.classList.toggle('on',b.textContent===tabs[i]));scrollTo(0,0);show()},j?'':'on'))
 $('q').oninput=()=>{limit=24;show()};$('refresh').onclick=update;$('more').onclick=()=>{limit+=24;show()}
-apply(saved('updates',null));show();update();setInterval(()=>{if(!document.hidden)update()},300000)
+apply(saved('updates',null));show();update();setInterval(()=>{if(!document.hidden&&!$('player').childElementCount)update()},300000)
 </script></body></html>

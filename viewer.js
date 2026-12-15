@@ -70,6 +70,7 @@ function mountPlayer(host, title, series, episode, label, choices, episodes, clo
     nav.replaceChildren()
     if(!film){
       choices=choices.filter(x=>x.list)
+      if(!Number(episode))choices.unshift({name:"哔哩哔哩（整季）",url:"https://player.bilibili.com/player.html?seasonId="+Number(series)+"&danmaku=0"})
       if(Number(episode)>0)choices.unshift({name:'哔哩哔哩',url:'https://player.bilibili.com/player.html?seasonId='+Number(series)+'&episodeId='+Number(episode)+'&autoplay=1&danmaku=0'})
     }
     find('h3').textContent=label||title

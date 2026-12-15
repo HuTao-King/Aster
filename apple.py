@@ -27,8 +27,11 @@ for f in ['Aster.swift','serve.py']: shutil.copyfile(root/f,dest/f)
 launcher=dest/'启动 Aster.command'
 launcher.write_text('#!/bin/bash\ncd "$(dirname "$0")"\nexec python3 serve.py\n')
 launcher.chmod(0o755)
-(dest/'使用说明.txt').write_text("""Aster 0.4.0
+(dest/'使用说明.txt').write_text("""Aster 0.5.0
 
+iPhone 直接用 Safari 打开 https://aster-anime-hk-51.jiabin-qian.chatgpt.site ，使用站点所属账号登录。点分享，添加到主屏幕，作为网页 App 打开。
+若站点被拦截，在 iPhone 上安装 Scriptable。在「文件」中解压，分享 Aster.scriptable 给 Scriptable 并导入。若分享菜单未显示，可把 Aster.js 存入 iCloud 云盘的 Scriptable 文件夹。点 Aster 运行。不要重复导入。两种手机方式都需要联网看视频。
+以下是可选的 Mac 方案。
 在 Mac 上解压。网页版需要 Python 3。双击「启动 Aster.command」，也可以在解压目录执行 python3 serve.py。
 让 iPhone 与 Mac 连同一个可信 Wi-Fi。在 Safari 打开终端显示的完整网址。不要把网址发给别人。
 播放时保持 Mac 唤醒。重启脚本会生成新网址。停止时按 Control+C。
@@ -60,10 +63,21 @@ page=file('index.html','text.html')
 app=make('PBXFileReference',explicitFileType='wrapper.application',path='Aster.app',sourceTree='BUILT_PRODUCTS_DIR')
 products=make('PBXGroup',children=group(app),name='Products',sourceTree='"<group>"')
 main=make('PBXGroup',children=group(swift,page,products),sourceTree='"<group>"')
-opts='CODE_SIGN_STYLE = Automatic; PRODUCT_BUNDLE_IDENTIFIER = app.hutaoking.aster; PRODUCT_NAME = "$(TARGET_NAME)"; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; TARGETED_DEVICE_FAMILY = "1,2"; CURRENT_PROJECT_VERSION = 7; MARKETING_VERSION = 0.4.0;'
+opts='CODE_SIGN_STYLE = Automatic; PRODUCT_BUNDLE_IDENTIFIER = app.hutaoking.aster; PRODUCT_NAME = "$(TARGET_NAME)"; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; TARGETED_DEVICE_FAMILY = "1,2"; CURRENT_PROJECT_VERSION = 8; MARKETING_VERSION = 0.5.0;'
 target=make('PBXNativeTarget',buildConfigurationList=settings(opts),buildPhases=group(phase('Sources',swift),phase('Frameworks'),phase('Resources',page)),buildRules='()',dependencies='()',name='Aster',productName='Aster',productReference=app,productType='"com.apple.product-type.application"')
 project=make('PBXProject',buildConfigurationList=settings('SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SWIFT_VERSION = 5.0; CLANG_ENABLE_MODULES = YES;'),compatibilityVersion='"Xcode 14.0"',developmentRegion='en',knownRegions='(en, Base)',mainGroup=main,productRefGroup=products,projectDirPath='""',projectRoot='""',targets=group(target))
 (proj/'project.pbxproj').write_text('// !$*UTF8*$!\n{ archiveVersion = 1; classes = {}; objectVersion = 56; objects = {\n'+'\n'.join(objects)+'\n}; rootObject = '+project+'; }\n')
 with zipfile.ZipFile(dest.with_suffix('.zip'),'w',zipfile.ZIP_DEFLATED) as z:
     for f in ['Aster.swift','index.html','serve.py',launcher.name,'使用说明.txt','Aster.xcodeproj/project.pbxproj']:
         z.write(dest/f,'Aster-iPhone/'+f)
+
+phonehtml=html.replace('<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon.png">','')
+start=phonehtml.index('async function api(')
+end=phonehtml.index('function recent(',start)
+phonehtml=phonehtml[:start]+(root/'phone-bridge.js').read_text()+'\nconst api=phoneApi\n'+phonehtml[end:]
+source=(root/'phone.js').read_text().replace('/*BUNDLE*/""',json.dumps(phonehtml,ensure_ascii=False))
+file=dest.parent/'Aster.scriptable'
+file.write_text(json.dumps(dict(name='Aster',icon=dict(color='purple',glyph='play'),always_run_in_app=True,script=source),ensure_ascii=False))
+with zipfile.ZipFile(dest.with_suffix('.zip'),'a',zipfile.ZIP_DEFLATED) as z:
+    z.write(file,'Aster-iPhone/Aster.scriptable')
+    z.writestr('Aster-iPhone/Aster.js',source)

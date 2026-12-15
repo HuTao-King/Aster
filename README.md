@@ -1,8 +1,14 @@
 # Aster
 
-## 0.4.0 应用内播放
+## 0.5.0 首页与 iPhone
 
-安卓 8 及以上下载 Aster.apk。包名 app.hutaoking.mellow。iPhone 下载 Aster-iPhone.zip 到 Mac 并解压。双击「启动 Aster.command」，按提示用同一 Wi-Fi 的 iPhone 在 Safari 打开。保持 Mac 运行，仅在可信网络使用。独立安装需要 Xcode、iOS 16 以上设备和开发者签名。详见包内使用说明。运行 python3 apple.py 可重建苹果端。
+iPhone 先在 Safari 打开 [Aster](https://aster-anime-hk-51.jiabin-qian.chatgpt.site)，使用站点所属账号登录，分享并添加到主屏幕。若网络拦截该域名，安装 [Scriptable](https://apps.apple.com/cn/app/scriptable/id1405459188)，下载 Aster-iPhone.zip 到手机，解压后把 Aster.scriptable 分享给 Scriptable 并导入。也可将包里的 Aster.js 放到 iCloud 云盘的 Scriptable 文件夹。点击 Aster 运行。无需 Mac，需联网。不同方式的记录保存在各自设备环境，不互通。
+
+首页提供今日短片、最近选择的作品、追番更新和分类片单。「多源」或「有备用源」按播放列表匹配筛选，不保证都能起播。播放器支持自备直链。
+
+## 应用内播放
+
+安卓 8 及以上下载 Aster.apk。包名 app.hutaoking.mellow。可选的局域网方案需要在 Mac 上解压 Aster-iPhone.zip。双击「启动 Aster.command」，按提示用同一 Wi-Fi 的 iPhone 在 Safari 打开。保持 Mac 运行，仅在可信网络使用。独立安装需要 Xcode、iOS 16 以上设备和开发者签名。详见包内使用说明。运行 python3 apple.py 可重建苹果端。
 
 点集数直接在 Aster 播放。点「换源」切换到可嵌入的整季列表，需自行选择对应集数。也可以输入自己有权使用的 HTTPS 视频直链。普通网页链接不能播放。部分作品只有一个平台。平台可能限制嵌入、地区或会员资格。进度不跨平台同步。
 

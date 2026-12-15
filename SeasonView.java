@@ -27,7 +27,9 @@ final class SeasonView {
     };
     final List<Series.Entry> visible=new ArrayList<>();
     final Handler ui=new Handler(Looper.getMainLooper());
-    int tab=0;
+    int tab=3;
+    LinearLayout feature;
+    volatile Set<Long> multiple;
     String query="";
     ListView list;
     TextView status,refresh;
@@ -46,7 +48,18 @@ final class SeasonView {
         busy=true;
         if(shown()&&refresh!=null)refresh.setText("更新中");
         work.execute(()->{
-            try{Series.load(a);ui.post(()->{if(shown()&&visible.isEmpty())render();});}
+            try{Series.load(a);
+                if(multiple==null){
+                    Set<Long> ids=new HashSet<>();
+                    alternatives(0,0);
+                    for(Map.Entry<Long,LinkedHashMap<String,String>> entry:links.entrySet()){
+                        if(entry.getKey()>=0)continue;
+                        for(String url:entry.getValue().keySet())
+                            if(url.matches("https://www[.]youtube[.]com/playlist[?]list=[a-zA-Z0-9_-]{20,100}"))ids.add(-entry.getKey());
+                    }
+                    multiple=ids;
+                }
+ui.post(()->{if(shown()&&visible.isEmpty())render();});}
             catch(Exception ignored){}
             Series.sync(a.getApplicationContext(),manual,false);
             ui.post(()->{
@@ -63,20 +76,20 @@ final class SeasonView {
         LinearLayout top=a.box(a.root,false);a.pad(top,16,8);
         LinearLayout header=a.box(top,true);
         a.grow(a.text(header,"Aster",27,FG));
-        a.text(header,"哔哩哔哩  ",13,SUB);
+        
         refresh=a.action(header,busy?"更新中":"刷新",false,()->update(true));
         a.gap(top,10);
         EditText input=new EditText(a);input.setSingleLine(true);input.setText(query);input.setHint("搜番名或关键词");input.setHintTextColor(SUB);
         input.setTextSize(15);input.setTextColor(FG);a.pad(input,14,10);a.bg(input,PANEL,14);top.addView(input,W,H);
         a.gap(top,8);
         LinearLayout filters=a.box(top,true);
-        String[] labels={"番剧","国创","在追"};
+        String[] labels={"首页","番剧","国创","在追","多源"};
         for(int i=0;i<labels.length;i++){
-            final int value=i;
+            final int value=new int[]{3,0,1,2,4}[i];
             TextView chip=a.action(filters,labels[i],false,()->{
                 tab=value;style(filters);render();list.setSelection(0);
             });
-            a.pad(chip,8,6);a.grow(chip);a.gap(filters,4);
+            chip.setTag(value);a.pad(chip,1,6);a.grow(chip);a.gap(filters,4);
         }
         style(filters);a.gap(top,6);
         status=a.text(top,"读取目录中…",12,SUB);
@@ -90,7 +103,9 @@ final class SeasonView {
                 Card card=reuse==null?new Card():(Card)reuse.getTag();card.bind(getItem(i));return card.line;
             }
         };
-        list.setAdapter(adapter);list.setOnItemClickListener((p,v,i,id)->details(visible.get(i)));
+        feature=a.box(null,false);
+        list.addHeaderView(feature,null,false);
+        list.setAdapter(adapter);list.setOnItemClickListener((p,v,i,id)->{if(i>0&&i<=visible.size())details(visible.get(i-1));});
         input.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence t,int i,int c,int n){}
             public void onTextChanged(CharSequence t,int i,int c,int n){}
@@ -99,9 +114,9 @@ final class SeasonView {
         a.root.setFocusableInTouchMode(true);a.root.requestFocus();render();
     }
     void style(LinearLayout bar){
-        for(int i=0;i<3;i++){
-            TextView t=(TextView)bar.getChildAt(2*i);a.bg(t,i==tab?0xff352b51:BG,12);
-            t.setTextColor(i==tab?LILAC:SUB);t.setSelected(i==tab);
+        for(int i=0;i<5;i++){
+            TextView t=(TextView)bar.getChildAt(2*i);a.bg(t,(int)t.getTag()==tab?0xff352b51:BG,12);
+            t.setTextColor((int)t.getTag()==tab?LILAC:SUB);t.setSelected((int)t.getTag()==tab);
         }
     }
     boolean following(Series.Entry e){return prefs.contains("follow"+e.id);}
@@ -113,9 +128,10 @@ final class SeasonView {
         String q=query.trim().toLowerCase(Locale.ROOT);
         Set<Long> seen=new HashSet<>();
         for(int type:new int[]{1,4}){
-            if(tab!=2&&q.isEmpty()&&type!=(tab==0?1:4))continue;
+            if(tab<2&&q.isEmpty()&&type!=(tab==0?1:4))continue;
             for(Series.Entry e:snap.group(type)){
                 if(tab==2&&!following(e))continue;
+                if(tab==4&&(multiple==null||!multiple.contains(e.id)))continue;
                 if(e.key.contains(q)&&seen.add(e.id))visible.add(e);
             }
         }
@@ -123,7 +139,51 @@ final class SeasonView {
         String when=new java.text.SimpleDateFormat("MM-dd HH:mm",Locale.ROOT).format(new Date(snap.time));
         String count=visible.isEmpty()?(tab==2&&q.isEmpty()?"点开番剧即可追番":"没有匹配的番剧"):visible.size()+" 条";
         status.setText((Series.error?"同步失败，显示缓存  ":!q.isEmpty()&&tab!=2? "番剧与国创  ":"")+count+"   /   "+when);
+        feature.removeAllViews();
+        if(tab==3&&q.isEmpty()){
+            status.setText((Series.error?"同步失败，显示缓存  ":"更新于  ")+when);
+            drawHome(snap);
+        }
         adapter.notifyDataSetChanged();
+    }
+    void rail(String title,List<Series.Entry> rows){
+        if(rows.isEmpty())return;
+        a.text(feature,title,19,FG);a.gap(feature,10);
+        HorizontalScrollView scroll=new HorizontalScrollView(a);
+        scroll.setHorizontalScrollBarEnabled(false);feature.addView(scroll,W,H);
+        LinearLayout strip=a.box(null,true);strip.setGravity(Gravity.TOP);scroll.addView(strip,H,H);
+        for(Series.Entry e:rows.subList(0,Math.min(rows.size(),10))){
+            LinearLayout col=a.box(null,false);strip.addView(col,a.dp(112),H);
+            ImageView poster=new ImageView(a);a.bg(poster,PANEL,12);poster.setClipToOutline(true);
+            poster.setScaleType(ImageView.ScaleType.CENTER_CROP);col.addView(poster,W,a.dp(148));loadPoster(poster,e);
+            a.gap(col,6);TextView name=a.text(col,e.title,14,FG);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);
+            TextView sub=a.text(col,e.info,12,LILAC);sub.setSingleLine(true);
+            col.setOnClickListener(v->details(e));a.gap(strip,12);
+        }
+        a.gap(feature,16);
+    }
+    void drawHome(Series.Snapshot snap){
+        if(a.builtIns>0){
+            JSONObject pick=a.films.get((int)(((System.currentTimeMillis()+28800000)/86400000)%a.builtIns));
+            FrameLayout frame=new FrameLayout(a);feature.addView(frame,W,a.dp(188));a.bg(frame,PANEL,18);frame.setClipToOutline(true);
+            a.cover(frame,pick,W);
+            View shade=new View(a);shade.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0,0x30101020,0xf5101020}));frame.addView(shade,W,W);
+            LinearLayout label=a.box(null,false);a.pad(label,16,14);
+            a.text(label,"今日短片    /    "+pick.optString("tag"),13,LIME);
+            a.text(label,pick.optString("title")+"   ▶",22,FG).setSingleLine(true);
+            frame.addView(label,new FrameLayout.LayoutParams(W,H,Gravity.BOTTOM));
+            frame.setOnClickListener(v->a.watch(pick,true));a.gap(feature,16);
+        }
+        Map<String,?> saved=prefs.getAll();
+        List<Series.Entry> recent=new ArrayList<>(),news=new ArrayList<>();
+        for(Series.Entry e:visible){
+            if(saved.containsKey("played"+e.id))recent.add(e);
+            if(saved.containsKey("follow"+e.id)&&unread(e))news.add(e);
+        }
+        Collections.sort(recent,(x,y)->Long.compare(prefs.getLong("played"+y.id,0),prefs.getLong("played"+x.id,0)));
+        rail("最近观看",recent);rail("追番有更新",news);rail("国创更新",snap.china);
+        a.text(feature,"番剧更新",19,FG);
+        visible.clear();visible.addAll(snap.anime);
     }
     final class Card {
         final LinearLayout line=a.box(null,true);
@@ -140,6 +200,10 @@ final class SeasonView {
         void bind(Series.Entry e){
             title.setText(e.title);sub.setText(e.sub);sub.setVisibility(e.sub.isEmpty()?View.GONE:View.VISIBLE);
             meta.setText((unread(e)?"有更新   ":following(e)?"在追   ":"")+e.info+"   "+e.badge);
+            loadPoster(cover,e);
+        }
+    }
+    void loadPoster(ImageView cover,Series.Entry e){
             String url=e.cover;
             if(url.equals(cover.getTag())&&cover.getDrawable()!=null)return;
             cover.setTag(url);Bitmap hit=covers.get(url);cover.setImageBitmap(hit);
@@ -159,7 +223,6 @@ final class SeasonView {
                     }
                 }catch(IOException ignored){}finally{if(c!=null)c.disconnect();}
             });
-        }
     }
     volatile Map<Long,LinkedHashMap<String,String>> links;
     synchronized Map<String,String> alternatives(long season,long media)throws IOException{
@@ -178,14 +241,12 @@ final class SeasonView {
                     if(list!=null&&list.matches("[a-zA-Z0-9_-]{20,100}"))
                         choices.put(new JSONObject().put("name",item.getValue()+"（整季）").put("list",list));
                 }
-                if(ep<=0&&choices.length()==0){
-                    ui.post(()->a.toast("暂无可用内嵌源，请重试选集"));return;
-                }
+                
                 String payload=new JSONArray().put(e.title).put(e.id).put(ep).put(label).put(choices).put(episodes).toString();
                 ui.post(()->{
                     if(a.isDestroyed()||!a.active)return;
                     a.startActivity(new Intent(a,AsterPlayer.class).putExtra("data",payload));
-                    if(ep>0)prefs.edit().putLong("lastEp"+e.id,ep).putString("lastTitle"+e.id,label).apply();
+                    if(ep>0)prefs.edit().putLong("played"+e.id,System.currentTimeMillis()).putLong("lastEp"+e.id,ep).putString("lastTitle"+e.id,label).apply();
                 });
             }catch(Exception ex){ui.post(()->a.toast("加载失败，请重试"));}
         });
@@ -206,7 +267,7 @@ final class SeasonView {
           }).setNegativeButton("关闭",null).show();
         Button resume=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
         boolean prior=prefs.getLong("lastEp"+e.id,0)>0;
-        if(!prior)resume.setText("备用源");
+        if(!prior)resume.setText("打开播放器");
         resume.setOnClickListener(v->playInside(e,prefs.getLong("lastEp"+e.id,0),prefs.getString("lastTitle"+e.id,""),media[0],playlist));
         work.execute(()->{
             try{
