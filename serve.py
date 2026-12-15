@@ -24,14 +24,16 @@ class Handler(BaseHTTPRequestHandler):
         path=self.path[len(prefix):]
         data=page
         if path:
-            lookup=re.fullmatch(r'api/((?:sakura|bus)(?:Search|Show))/([^/]{1,1700})',path)
+            lookup=re.fullmatch(r'api/((?:sakura|bus)(?:Search|Show|Episode|Media))/([^/]{1,1700})',path)
             if lookup:
                 kind,value=lookup[1],unquote(lookup[2])
-                sites={'sakuraSearch':'https://yhdmm.cc/search?search=','busSearch':'https://m.dm84.tv/s----------.html?wd=','sakuraShow':'https://yhdmm.cc/vod/','busShow':'https://m.dm84.tv/v/'}
+                sites={'sakuraSearch':'https://yhdmm.cc/search?search=','busSearch':'https://m.dm84.tv/s----------.html?wd=','sakuraShow':'https://yhdmm.cc/vod/','busShow':'https://m.dm84.tv/v/','sakuraEpisode':'https://yhdmm.cc/play/','busEpisode':'https://m.dm84.tv/p/','sakuraMedia':'https://yhdmm.cc/yzmplay/'}
                 show=kind.endswith('Show')
+                if kind not in sites or kind.endswith(('Episode','Media')) and not re.fullmatch('[0-9]{1,9}-[0-9]{1,4}-[0-9]{1,6}',value):
+                    return self.send_error(400)
                 if len(value)>180 or show and not re.fullmatch('[0-9]{1,9}',value):
                     return self.send_error(400)
-                url=sites[kind]+quote(value,safe='')+('.html' if show else '')
+                url=sites[kind]+quote(value,safe='')+('.html' if show or kind.endswith('Episode') else '')
             elif re.fullmatch('api/index/[14]',path):
                 query='season/index/result?season_type='+path[-1]+'&order=0&sort=0&page=1&pagesize=100&type=1'
             elif re.fullmatch('api/episodes/[1-9][0-9]{0,9}',path):
@@ -39,7 +41,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 return self.send_error(404)
             try:
-                data=subprocess.check_output(['curl','-q','-fsS','--max-time','15','--max-filesize','12000000','-A','Aster/0.8.1 iOS',url if lookup else 'https://api.bilibili.com/pgc/'+query])
+                data=subprocess.check_output(['curl','-q','-fsS','--max-time','15','--max-filesize','12000000','-A','Aster/0.8.2 iOS',url if lookup else 'https://api.bilibili.com/pgc/'+query])
                 if lookup: data=json.dumps(data.decode(),ensure_ascii=False).encode()
                 else: json.loads(data)
             except (ValueError,subprocess.SubprocessError):

@@ -214,8 +214,7 @@ ui.post(()->{if(shown()&&visible.isEmpty())render();});}
         }
     }
     static boolean supported(String url){
-        return url.startsWith("https://www.youtube.com/playlist?")||url.startsWith("https://www.youtube.com/watch?")||
-            url.startsWith("https://v.qq.com/detail/")||url.startsWith("https://www.iqiyi.com/");
+        return url.startsWith("https://www.youtube.com/playlist?")||url.startsWith("https://www.youtube.com/watch?");
     }
     Bitmap decode(byte[] raw){
         BitmapFactory.Options opt=new BitmapFactory.Options();opt.inJustDecodeBounds=true;

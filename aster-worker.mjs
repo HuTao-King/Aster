@@ -16,13 +16,13 @@ export default {
    const response=serve('text/html; charset=utf-8',html,120)
    response.headers.set('ETag',etag);return response
   }
-  const match=path.match(/^\/api\/((?:sakura|bus)(?:Search|Show))\/([^/]{1,1700})$/)
+  const match=path.match(/^\/api\/((?:sakura|bus)(?:Search|Show|Episode|Media))\/([^/]{1,1700})$/)
   if(match){
    try{
     const kind=match[1],value=decodeURIComponent(match[2]),show=kind.endsWith('Show')
-    if(!value||value.length>180||show&&!/^\d{1,9}$/.test(value))throw Error()
-    const sites={sakuraSearch:'https://yhdmm.cc/search?search=',busSearch:'https://m.dm84.tv/s----------.html?wd=',sakuraShow:'https://yhdmm.cc/vod/',busShow:'https://m.dm84.tv/v/'}
-    const url=sites[kind]+encodeURIComponent(value)+(show?'.html':'')
+    if(kind==='busMedia'||/(Episode|Media)$/.test(kind)&&!/^\d{1,9}-\d{1,4}-\d{1,6}$/.test(value)||!value||value.length>180||show&&!/^\d{1,9}$/.test(value))throw Error()
+    const sites={sakuraSearch:'https://yhdmm.cc/search?search=',busSearch:'https://m.dm84.tv/s----------.html?wd=',sakuraShow:'https://yhdmm.cc/vod/',busShow:'https://m.dm84.tv/v/',sakuraEpisode:'https://yhdmm.cc/play/',busEpisode:'https://m.dm84.tv/p/',sakuraMedia:'https://yhdmm.cc/yzmplay/'}
+    const url=sites[kind]+encodeURIComponent(value)+(show||kind.endsWith('Episode')?'.html':'')
     const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(10000)})
     if(!r.ok||Number(r.headers.get('content-length'))>4000000)throw Error()
     const html=await r.text()
@@ -37,7 +37,7 @@ export default {
   try{
    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000)
    try{
-    const r=await fetch('https://api.bilibili.com/pgc/'+endpoint,{redirect:'error',headers:{Accept:'application/json','User-Agent':'Aster/0.8.1'},signal:ctrl.signal})
+    const r=await fetch('https://api.bilibili.com/pgc/'+endpoint,{redirect:'error',headers:{Accept:'application/json','User-Agent':'Aster/0.8.2'},signal:ctrl.signal})
     if(!r.ok)throw Error()
     const payload=await r.json()
     if(payload.code!==0)throw Error()

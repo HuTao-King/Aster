@@ -32,7 +32,7 @@ function asterUpdates(base, store, fetcher, cryptoApi){
       if(name==='alias'){alias.push([mid,href]);continue}
       if(!href?.startsWith('https://'))continue
       const u=new URL(href)
-      if((u.hostname==='www.youtube.com'&&['/playlist','/watch'].includes(u.pathname))||['v.qq.com','www.iqiyi.com'].includes(u.hostname))(index[mid]??=[]).push({name,page:href})
+      if((u.hostname==='www.youtube.com'&&['/playlist','/watch'].includes(u.pathname)))(index[mid]??=[]).push({name,page:href})
     }
     for(const [sid,mid] of alias)if(index[mid])index[sid]=index[mid]
     if(!Object.keys(index).length)throw Error('empty sources')

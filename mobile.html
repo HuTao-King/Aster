@@ -185,6 +185,7 @@ async function detail(r){
   if(focusId!==sid)return
   eps=data.result.episodes.filter(x=>x.ep_id||x.id).reverse().map(x=>[x.ep_id||x.id,[/^\d+$/.test(x.title)?'第 '+x.title+' 集':x.title,x.long_title,x.badge].filter(Boolean).join('  ')])
   if(!eps.length)throw Error()
+  $('player').asterEpisodes?.(eps)
   if(sid in watched){watched[sid]=r[2];save('follows',watched)}
   info.textContent='最新在前'
   sources=library.links[data.result.media_id]||sources;drawSources()

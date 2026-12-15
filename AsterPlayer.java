@@ -47,13 +47,13 @@ public class AsterPlayer extends Activity {
                     return true;
                 }
                 String host=u.getHost();
-                return !"https".equals(u.getScheme())||!("player.bilibili.com".equals(host)||"www.youtube.com".equals(host)||"v.qq.com".equals(host)||"m.v.qq.com".equals(host)||"m.iqiyi.com".equals(host)||"www.iqiyi.com".equals(host)||"player.youku.com".equals(host)||"yhdmm.cc".equals(host)||"m.dm84.tv".equals(host)||"hhjx.hhplayer.com".equals(host)||"www.shankubf.com".equals(host));
+                return !"https".equals(u.getScheme())||!("player.bilibili.com".equals(host)||"www.youtube.com".equals(host)||"v.qq.com".equals(host)||"player.youku.com".equals(host)||"hhjx.hhplayer.com".equals(host));
             }
             @Override public void onPageFinished(WebView v,String url){rendered=true;}
         });
         worker.execute(()->{
             try{
-                String script=Series.read(Updates.asset(this,"together.js"),200000)+"\n"+Series.read(Updates.asset(this,"viewer.js"),200000);
+                String script=Series.read(getAssets().open("hls.light.min.js"),500000)+"\n;"+Series.read(Updates.asset(this,"together.js"),200000)+"\n"+Series.read(Updates.asset(this,"viewer.js"),200000);
                 String payload=getIntent().getStringExtra("data");
                 if(payload==null)throw new JSONException("missing");
                 String text=android.util.Base64.encodeToString(payload.getBytes("UTF-8"),android.util.Base64.NO_WRAP);

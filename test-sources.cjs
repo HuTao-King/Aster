@@ -7,7 +7,7 @@ let matched=0,first=0
 for(const [sid,title] of lib.anime.concat(lib.china)){
  const mapped=lib.links[-sid]||[]
  const entries=options(title,sid,0,[...mapped,{first:lib.first[sid]}])
- assert.equal(entries.filter(x=>x.search).length,2)
+ assert.equal(entries.filter(x=>x.search||x.page).length,0)
  if(entries[0].url.includes('episodeId='))first++
  if(mapped.length){
    assert(entries.filter(x=>!x.search&&!x.directory).length>1, title)
@@ -15,7 +15,7 @@ for(const [sid,title] of lib.anime.concat(lib.china)){
  }
 }
 assert(options('测试',1,33,[{first:22},{name:'invalid',page:'https://v.qq.com.example.org/detail/a/b.html'}])[0].url.includes('episodeId=33'))
-assert.equal(options('测试',1,0,[{page:'https://v.qq.com.example.org/detail/a/b.html'}]).length,5)
+assert.equal(options('测试',1,0,[{page:'https://v.qq.com.example.org/detail/a/b.html'}]).length,3)
 console.log({matched,first,posters:Object.keys(lib.covers).length})
 const {asterDirectories,directoryLinks,directoryTarget}=Function(fs.readFileSync('viewer.js','utf8')+';return {asterDirectories,directoryLinks,directoryTarget}')()
 async function directoryTests(){
@@ -24,11 +24,26 @@ async function directoryTests(){
  const lookup=async k=>k.endsWith('Search')?show:list
  const result=await directoryTarget('sakura','示例',32,'第 3 话',lookup,{})
  assert.deepEqual(result.urls,['https://yhdmm.cc/play/123-1-9.html','https://yhdmm.cc/play/123-4-10.html'])
- assert.equal((await directoryTarget('sakura','示例',10,'第 10 集',lookup,{})).suffix,'选集')
- assert.equal((await directoryTarget('sakura','示例',9,'SP',lookup,{})).suffix,'选集')
- assert.equal((await directoryTarget('sakura','示例',0,'',async()=>show+show.replace('123','456'),{})).suffix,'搜片')
+ assert.equal((await directoryTarget('sakura','示例',10,'第 10 集',lookup,{})).suffix,'无对应集数')
+ assert.equal((await directoryTarget('sakura','示例',9,'SP',lookup,{})).suffix,'无对应集数')
+ assert.equal((await directoryTarget('sakura','示例',0,'',async()=>show+show.replace('123','456'),{})).suffix,'未匹配')
  assert.equal(directoryLinks(asterDirectories.bus,'<a href="https://bad.example/p/91-1-1.html">1</a>','', '91',1).length,0)
  assert.equal((await directoryTarget('bus','名侦探柯南',7,'第 7 集  标题',async()=>'<a href="/p/91-2-4.html">7</a>',{})).url,'https://m.dm84.tv/p/91-2-4.html')
  console.log('Directory checks passed')
 }
 directoryTests().catch(err=>{console.error(err);process.exitCode=1})
+const resolveLine=Function(fs.readFileSync('viewer.js','utf8')+';return resolveLine')()
+async function playerTests(){
+ const url='https://yhdmm.cc/play/1-0-0.html'
+ const page=src=>async()=>'<iframe id="playPath" src="'+src+'"></iframe>'
+ const embed='https://www.shankubf.com/m3u8/?url='
+ const video='https://v6.ppqrrs.com/demo/index.m3u8'
+ assert.deepEqual(await resolveLine('sakura',url,page(embed+video)),{url:video,direct:true})
+ for(const src of ['https://advert.example/',embed+video+'.html',embed+'https://localhost/a.m3u8',embed+'https://v6.ppqrrs.com.evil.example/a.m3u8']){
+   await assert.rejects(resolveLine('sakura',url,page(src)))
+ }
+ await assert.rejects(resolveLine('sakura',url,async()=>'<script>alert(1)</script>'))
+ await assert.rejects(resolveLine('bus','https://m.dm84.tv/p/12-1-3.html',page('https://hhjx.hhplayer.com.example/?url=aa')))
+ console.log('Player isolation passed')
+}
+playerTests().catch(err=>{console.error(err);process.exitCode=1})

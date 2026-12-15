@@ -43,6 +43,11 @@ final class SourceLinks {
         if(value.isEmpty()||value.length()>180)throw new IOException();
         if("sakuraSearch".equals(kind))return "https://yhdmm.cc/search?search="+encode(value);
         if("busSearch".equals(kind))return search(value);
+        if(value.matches("[0-9]{1,9}-[0-9]{1,4}-[0-9]{1,6}")){
+            if("sakuraEpisode".equals(kind))return "https://yhdmm.cc/play/"+value+".html";
+            if("sakuraMedia".equals(kind))return "https://yhdmm.cc/yzmplay/"+value;
+            if("busEpisode".equals(kind))return BUS+"/p/"+value+".html";
+        }
         if(value.matches("[0-9]{1,9}")){
             if("sakuraShow".equals(kind))return "https://yhdmm.cc/vod/"+value+".html";
             if("busShow".equals(kind))return BUS+"/v/"+value+".html";

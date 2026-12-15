@@ -4,10 +4,10 @@ const page = /*BUNDLE*/""
 view.shouldAllowRequest = req => /^(https:|data:|blob:|about:blank)/i.test(req.url)
 await view.loadHTML(page, 'https://aster.localhost/')
 async function requestData(kind,id) {
-  if(/^(sakura|bus)(Search|Show)$/.test(kind)){
-    if(!id||id.length>180||kind.endsWith('Show')&&!/^\d{1,9}$/.test(id))throw Error()
-    const paths={sakuraSearch:'https://yhdmm.cc/search?search=',busSearch:'https://m.dm84.tv/s----------.html?wd=',sakuraShow:'https://yhdmm.cc/vod/',busShow:'https://m.dm84.tv/v/'}
-    const lookup=new Request(paths[kind]+encodeURIComponent(id)+(kind.endsWith('Show')?'.html':''))
+  if(/^(sakura|bus)(Search|Show|Episode|Media)$/.test(kind)){
+    if(kind==='busMedia'||/(Episode|Media)$/.test(kind)&&!/^\d{1,9}-\d{1,4}-\d{1,6}$/.test(id)||!id||id.length>180||kind.endsWith('Show')&&!/^\d{1,9}$/.test(id))throw Error()
+    const paths={sakuraSearch:'https://yhdmm.cc/search?search=',busSearch:'https://m.dm84.tv/s----------.html?wd=',sakuraShow:'https://yhdmm.cc/vod/',busShow:'https://m.dm84.tv/v/',sakuraEpisode:'https://yhdmm.cc/play/',busEpisode:'https://m.dm84.tv/p/',sakuraMedia:'https://yhdmm.cc/yzmplay/'}
+    const lookup=new Request(paths[kind]+encodeURIComponent(id)+(/(Show|Episode)$/.test(kind)?'.html':''))
     lookup.timeoutInterval=10
     lookup.onRedirect=()=>null
     const html=await lookup.loadString()
@@ -22,7 +22,7 @@ async function requestData(kind,id) {
   else throw Error('Unsupported lookup')
   const req = new Request('https://api.bilibili.com/pgc/'+query)
   req.timeoutInterval=12
-  req.headers={'User-Agent':'Aster/0.8.1 iPhone'}
+  req.headers={'User-Agent':'Aster/0.8.2 iPhone'}
   const data=await req.loadJSON()
   if (data.code!==0)throw Error('Unavailable')
   return data
