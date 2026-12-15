@@ -40,13 +40,13 @@ public class AsterPlayer extends Activity {
         });
         worker.execute(()->{
             try{
-                String script=Series.read(getAssets().open("viewer.js"),200000);
+                String script=Series.read(getAssets().open("together.js"),200000)+"\n"+Series.read(getAssets().open("viewer.js"),200000);
                 String payload=getIntent().getStringExtra("data");
                 if(payload==null)throw new JSONException("missing");
                 String text=android.util.Base64.encodeToString(payload.getBytes("UTF-8"),android.util.Base64.NO_WRAP);
                 String html="<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><style>body{background:#10101c}</style><div id=root></div><script>"+script+
                     "\nconst data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('"+text+"'),c=>c.charCodeAt(0))));"+
-                    "mountPlayer(document.getElementById('root'),...data,()=>location.href='aster:close');</script>";
+                    "window.asterStart="+getIntent().getIntExtra("position",-1)+";mountPlayer(document.getElementById('root'),...data,()=>location.href='aster:close');</script>";
                 runOnUiThread(()->{if(!isDestroyed()&&!isFinishing())web.loadDataWithBaseURL("https://app.hutaoking.mellow/",html,"text/html","UTF-8",null);});
             }catch(Exception ex){runOnUiThread(()->{Toast.makeText(this,"播放器初始化失败",Toast.LENGTH_SHORT).show();finish();});}
         });

@@ -8,7 +8,7 @@ export PATH="$JAVA_HOME/bin:$PATH"
 b=$(mktemp -d "${TMPDIR:-/tmp}/mellow.XXXXXXXX")
 mkdir -p "$b/res/drawable" "$b/assets" "$b/classes"
 cp icon.xml "$b/res/drawable/"
-cp catalog.json bangumi.gz sources.tsv viewer.js mirrors.json "$b/assets/"
+cp catalog.json bangumi.gz sources.tsv together.js viewer.js mirrors.json "$b/assets/"
 "$bt/aapt2" compile --dir "$b/res" -o "$b/res.zip"
 "$bt/aapt2" link --manifest AndroidManifest.xml -I "$jar" -A "$b/assets" -o "$b/base.apk" "$b/res.zip"
 javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$jar:$bt/core-lambda-stubs.jar" -d "$b/classes" MainActivity.java Playback.java Series.java IndexJob.java SeasonView.java SourceLinks.java AsterPlayer.java

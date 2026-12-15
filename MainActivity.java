@@ -505,9 +505,21 @@ public class MainActivity extends Activity {
     FrameLayout screen;
     LinearLayout controls;
     boolean active;
+    void together(JSONObject f){
+        try{
+            release();
+            JSONArray options=new JSONArray(),nodes=mirrors.optJSONArray(id(f));
+            if(nodes!=null)for(int i=0;i<nodes.length();i++)
+                options.put(new JSONObject().put("url",nodes.getString(i)).put("name","备用节点 "+(i+1)));
+            options.put(new JSONObject().put("url",f.getString("url")).put("name","原始线路"));
+            String by=f.optString("creator")+" / "+f.optString("license")+" / archive.org/details/"+id(f);
+            String payload=new JSONArray().put(f.getString("title")).put(0).put(id(f)).put(by).put(options).put(new JSONArray()).toString();
+            startActivity(new Intent(this,AsterPlayer.class).putExtra("data",payload).putExtra("position",pos(f)));
+        }catch(Exception ex){toast("无法打开一起看");}
+    }
     void watch(JSONObject f,boolean start){
         ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(root.getWindowToken(),0);
-        if(!playingPage)listOffset=scroll.getScrollY();
+        if(!playingPage)listOffset=scroll==null||section.equals("追番")?0:scroll.getScrollY();
         if(selected!=f)manualSource=null;
         selected=f;playingPage=true;page();
         screen=new FrameLayout(this);screen.setBackgroundColor(Color.BLACK);root.addView(screen,W,dp(225));
@@ -532,6 +544,7 @@ public class MainActivity extends Activity {
         TextView fav=action(buttons,favorite(f)?"已收藏":"收藏",false,()->{});
         fav.setOnClickListener(v->{prefs.edit().putBoolean("f"+id(f),!favorite(f)).apply();fav.setText(favorite(f)?"已收藏":"收藏");});
         screen.setOnClickListener(v->{if(video==null)play(true);});
+        if(!local(f)){gap(p,10);TextView group=action(p,"一起看",false,()->together(f));group.setLayoutParams(new LinearLayout.LayoutParams(W,H));}
         tools(p,f);
         if(!local(f)){
         gap(p,24);text(p,"影片出处",18,FG);gap(p,6);

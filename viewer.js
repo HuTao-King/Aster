@@ -12,6 +12,11 @@ function mountPlayer(host, title, series, episode, label, choices, episodes, clo
   .av .items{padding:10px 15px;overflow:auto;flex:1}.av h3{font-size:18px;margin:6px 0 14px}
   .av .items button{display:block;width:100%;text-align:left;white-space:normal;margin-bottom:7px}
   .av nav{flex-wrap:wrap;max-height:35vh;overflow-y:auto}.av nav p{margin:0;flex-basis:100%}.av nav[hidden]{display:none}.av.big .items,.av.big header{display:none}.av.big .stage{flex:1;min-height:0}
+  .av .party{padding:10px 14px;background:#181729;overflow:auto;max-height:31vh;flex:none}
+  .av .party div:not([hidden]){display:flex;align-items:center;gap:6px}
+  .av .party input{flex:1;min-width:0;border:1px solid #484660;border-radius:10px;color:white;background:#100f20;padding:10px 8px;font:16px monospace}
+  .av .party button{padding:10px}.av .party .entry button:first-child,.av .count{background:#d8ff84;color:#161422}
+  .av .party p{margin:8px 0 4px}.av header button:last-child{color:#d8ff84}
   .av button:focus-visible{outline:2px solid #bbaaff}
   `
   const panel=document.createElement('section')
@@ -25,6 +30,8 @@ function mountPlayer(host, title, series, episode, label, choices, episodes, clo
   let selected=0,last=0,track=null,version=0
   const key='aster-time-'+episode
   if(film)try{last=Number(localStorage.getItem(key))||0}catch{}
+  if(film&&window.asterStart>0)last=window.asterStart/1000
+  let stopParty=()=>{}
   const remember=()=>{
     if(!track||!film||track.ended||track.currentTime<1)return
     last=track.currentTime
@@ -35,7 +42,7 @@ function mountPlayer(host, title, series, episode, label, choices, episodes, clo
     if(track){track.pause();track.removeAttribute('src');track.load();track=null}
     stage.replaceChildren()
   }
-  function exit(){destroy();host.replaceChildren();close()}
+  function exit(){stopParty();destroy();host.replaceChildren();close()}
   find('header button').onclick=exit
   find('header strong').textContent=title
   function select(index){
@@ -105,7 +112,7 @@ function mountPlayer(host, title, series, episode, label, choices, episodes, clo
   retry.onclick=()=>select(selected)
   expand.onclick=()=>{expand.textContent=panel.classList.toggle('big')?'还原':'全屏'}
   window.asterBack=()=>{if(!nav.hidden)nav.hidden=true;else if(panel.classList.contains('big'))expand.click();else exit()}
-  if(matchMedia('(orientation: landscape) and (max-height: 600px)').matches)expand.click()
+  if(matchMedia('(orientation: landscape) and (max-height: 600px)').matches&&!(window.asterStart>=0))expand.click()
   if(film){
     const by=document.createElement('p');by.textContent=label;items.append(by);label=title
   }else{
@@ -116,4 +123,6 @@ function mountPlayer(host, title, series, episode, label, choices, episodes, clo
     }
   }
   render()
+  stopParty=watchTogether(panel,()=>String(series)+'/'+episode,()=>track,window.asterStart>=0)
+  if(window.asterStart>=0&&panel.classList.contains('big'))expand.click()
 }

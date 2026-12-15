@@ -31,7 +31,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 return self.send_error(404)
             try:
-                data=subprocess.check_output(['curl','-q','-fsS','--max-time','15','--max-filesize','12000000','-A','Aster/0.5.0 iOS','https://api.bilibili.com/pgc/'+query])
+                data=subprocess.check_output(['curl','-q','-fsS','--max-time','15','--max-filesize','12000000','-A','Aster/0.6.0 iOS','https://api.bilibili.com/pgc/'+query])
                 json.loads(data)
             except (ValueError,subprocess.SubprocessError):
                 return self.send_error(502)
