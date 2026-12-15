@@ -1,42 +1,39 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Aster">
-<meta name="theme-color" content="#10101c"><meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#141114"><meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Aster</title>
-<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon.png">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon.png?v=8">
 <style>
-*{box-sizing:border-box}body{background:#10101c;color:#fafaff;margin:0;font:15px -apple-system,system-ui,sans-serif;color-scheme:dark}
-main{max-width:740px;margin:0 auto;padding:0 16px 60px}#head{padding:calc(14px + env(safe-area-inset-top)) 0 8px;background:#10101c;position:sticky;top:0;z-index:2}
-.brand{display:flex;justify-content:space-between;align-items:center}h1{margin:0;font-size:28px;letter-spacing:-1px}h1 span{color:#d8ff84}
-button,input{border:0;border-radius:13px;padding:12px;background:#242338;color:#f6f4ff;font:600 14px system-ui;min-height:44px;cursor:pointer}
-input{font-size:16px;font-weight:400;width:100%;margin:12px 0}
-#tabs{display:flex;gap:6px}#tabs button{flex:1;padding:8px 0;background:none;color:#c8c5d8}#tabs .on{color:#1a1822;background:#d8ff84}
-#note,.meta{display:block;color:#b9b6cb;font-size:13px;margin:10px 0 4px}
-#list{display:grid;gap:16px 12px;grid-template-columns:repeat(auto-fill,minmax(min(145px,44%),1fr))}
-.tile{text-align:left;background:none;padding:0;min-width:0;align-self:start}
-.tile img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#232237;border-radius:13px;margin-bottom:8px}
-.tile.film img{aspect-ratio:16/10}.tile strong{font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.tile small{display:block;color:#c3afff;font-size:12px;margin:5px 0}
-#more{margin-top:16px;width:100%}#detail{position:fixed;inset:0;background:#10101c;overflow:auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom));z-index:5}
-#detail h2{font-size:21px}#detail button{margin:4px 6px 5px 0}#detail .ep{display:block;text-align:left;width:100%}
-#detail .primary{background:#d8ff84;color:#12111e}button:disabled{opacity:.7}
-
-body{font-size:16px}#head{position:relative}#note{margin:10px 0;color:#ccc9de}
-#tabs{gap:3px}#tabs button{border-radius:10px}
-#home h2{font-size:19px;letter-spacing:-.3px;margin:22px 0 12px}
-#home .rail{display:flex;gap:12px;overflow:auto;scroll-snap-type:x proximity;scrollbar-width:none}
-.rail .tile{flex:0 0 clamp(118px,33vw,160px);scroll-snap-align:start}
-.rail .film{flex-basis:clamp(172px,55vw,238px)}
-.spot{isolation:isolate;position:relative;width:100%;aspect-ratio:1.65;max-height:330px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;overflow:hidden;padding:20px;border-radius:20px;text-align:left;background:#242338}
-.spot img,.spot:after{inset:0;position:absolute;width:100%;height:100%;object-fit:cover;z-index:-2}
-.spot:after{content:"";z-index:-1;background:linear-gradient(10deg,#090819 0%,#0a07177a 48%,transparent 85%)}
-.spot strong{font-size:24px;margin:4px 0 12px}.spot span{font-size:13px}.spot b{background:#d8ff84;color:#171623;border-radius:30px;padding:10px 18px}
-#filters{display:flex;gap:6px;overflow:auto;margin-bottom:12px}#filters:empty{display:none}#filters button{white-space:nowrap;min-height:40px;padding:8px 10px}#filters .on{background:#41335e;color:#ede2ff}
-.tile img{color:transparent;background:linear-gradient(145deg,#332e56,#252134)}
-#home{padding-top:6px}button:active{opacity:.8}#home:empty{display:none}
+*{box-sizing:border-box}html{color-scheme:dark;background:#141114}body{background:radial-gradient(ellipse 720px 430px at 45% -190px,#51232e,transparent),#141114;margin:0;color:#fff7f4;font:16px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC",system-ui,sans-serif}
+button,input{font:600 14px inherit;font-family:inherit;font-size:14px;font-weight:600;color:inherit;border:0;border-radius:14px;background:#2c2429;min-height:44px;padding:10px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button{transition:background .15s,opacity .15s}button:active{opacity:.73}button:disabled{opacity:.6}button:focus-visible,input:focus-visible{outline:2px solid #ff9c8c;outline-offset:1px}
+main{max-width:1020px;margin:auto;padding:calc(env(safe-area-inset-top) + 16px) 18px calc(40px + env(safe-area-inset-bottom))}
+.brand,h1,.searchbar,.intro,.topline{display:flex;align-items:center}.brand{justify-content:space-between}.brand button{padding:8px;color:#e5cfd2;background:transparent;white-space:nowrap}
+h1{font-size:26px;letter-spacing:-1px;gap:10px;margin:0}h1 img{width:42px;height:42px;border-radius:14px;background:linear-gradient(150deg,#ffbc86,#a44044)}
+.searchbar{gap:10px;background:#292329;border:1px solid #3b3238;border-radius:16px;padding:0 14px;margin:16px 0 8px}.searchbar:before{content:"";width:18px;height:18px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%23e2c1bf' stroke-width='2' viewBox='0 0 24 24'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='m15 15 6 6'/%3E%3C/svg%3E")}
+#q{min-width:0;flex:1;background:none;padding:10px 0;font-size:16px;font-weight:400;cursor:text}#q::placeholder{color:#b6a6ad}
+#tabs,#filters,.rail{display:flex;overflow:auto;scrollbar-width:none}#tabs{gap:clamp(12px,4vw,28px);margin-bottom:14px}#tabs button{padding:0 2px;background:none;position:relative;font-size:16px;font-weight:500;color:#c6b5bd;white-space:nowrap;flex:none}#tabs .on{font-weight:700;color:#fff}
+#tabs .on:after{position:absolute;content:"";bottom:0;left:calc(50% - 9px);width:18px;height:3px;border-radius:6px;background:#ff8d80}
+#filters{gap:7px;margin-bottom:16px}#filters:empty{display:none}#filters button{background:#272027;padding:8px 13px;white-space:nowrap;color:#cbbdc6}#filters .on{background:#522b31;color:#ffb1a5}
+#note,.meta,small{color:#c8b8be;font-size:13px;font-weight:400}#note{margin:0 0 12px}#home h2{font-size:19px;margin:24px 0 12px;letter-spacing:.2px}
+.rail{gap:12px;scroll-snap-type:x proximity;margin:0 -18px;padding:0 18px}.tile{text-align:left;background:none;padding:0;min-width:0;align-self:start;scroll-snap-align:start}.rail .tile{flex:0 0 clamp(116px,32vw,158px)}.rail .film{flex-basis:clamp(184px,53vw,240px)}
+.tile img,.intro img,.placeholder{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:linear-gradient(150deg,#553038,#292125);border-radius:13px;margin:0 0 9px}
+.placeholder{display:grid;place-items:center;color:#ffd1b9;font-size:26px;letter-spacing:2px}
+.tile.film img{aspect-ratio:16/10}.tile strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;line-height:1.45}.tile small{display:block;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spot{isolation:isolate;position:relative;overflow:hidden;display:flex;align-items:flex-start;justify-content:flex-end;flex-direction:column;background:#382129;padding:20px;width:100%;aspect-ratio:1.66;min-height:205px;max-height:355px;text-align:left;border-radius:21px}
+.spot img,.spot:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}.spot:after{content:"";background:linear-gradient(12deg,#1b0d14 3%,#160c1490 45%,transparent 85%);z-index:-1}
+.spot strong{font-size:26px;margin:5px 0 12px}.spot span{color:#ffe8d9;font-size:13px}.spot b,#detail .primary{background:#ff9d89;color:#2c1113;padding:11px 18px;border-radius:30px}
+.spot b:before{display:inline-block;content:"";border:6px solid transparent;border-left:9px solid currentColor;border-right:none;margin:0 8px -1px 0}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(143px,44%),1fr));gap:20px 12px}#more{width:100%;margin-top:20px}
+#detail{position:fixed;inset:0;z-index:5;overflow:auto;background:linear-gradient(#361f28,#141114 330px);padding:calc(14px + env(safe-area-inset-top)) max(18px,(100% - 760px)/2) calc(30px + env(safe-area-inset-bottom))}
+.topline{justify-content:space-between}.topline button{background:#ffffff10}.intro{padding:20px 0;gap:18px}.intro img,.intro .placeholder{width:33%;max-width:166px;margin:0;flex:none}.intro h2{font-size:21px;margin:0 0 8px;line-height:1.35}.intro p{margin:7px 0 14px}.intro>div{min-width:0}
+#detail .ep{margin:0 0 8px;display:block;width:100%;text-align:left;line-height:1.5;background:#251f24;padding:14px;font-weight:500}#detail .ep.last{background:#482830;color:#ffc0b4}.sourcebar{display:flex;gap:8px;overflow:auto;padding-bottom:12px;border-bottom:1px solid #382b32;scrollbar-width:none}.sourcebar button{white-space:nowrap;background:#32242b;color:#ffc5b7}
+@media(max-width:365px){main{padding-inline:14px}.rail{margin:0 -14px;padding:0 14px}#tabs{gap:11px}#tabs button{font-size:14px}.brand button{font-size:13px;padding:6px}h1{font-size:21px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
 </style></head>
-<body><main><div id="head"><div class="brand"><h1><span>✦</span> Aster</h1><button id="refresh">刷新</button></div>
-<input type="search" placeholder="搜索番名或关键词" id="q" aria-label="搜索番名"><div id="tabs"></div><div id="note"></div></div>
+<body><main><div id="head"><div class="brand"><h1><img alt="" id="avatar">Aster</h1><button id="refresh">刷新</button></div>
+<div class="searchbar"><input type="search" placeholder="搜索番名或关键词" id="q" aria-label="搜索番名"></div><div id="tabs"></div><div id="note"></div></div>
 <div id="home"></div><div id="filters"></div><div id="list"></div><button id="more">加载更多</button></main>
 <section id="detail" hidden></section><div id="player"></div>
 <script>
@@ -46,6 +43,23 @@ const $=id=>document.getElementById(id), tabs=['番剧','国创','在追','开�
 let tab=4,mode=0,limit=24,focusId=0
 const saved=(key,def)=>{try{return JSON.parse(localStorage.getItem(key))??def}catch{return def}}
 const save=(key,val)=>{try{localStorage.setItem(key,JSON.stringify(val))}catch{}}
+$('avatar').src=library.icon?'data:image/png;base64,'+library.icon:'/icon.png'
+function poster(img,row){
+ const [id,title,,,cover]=row
+ const fallback=library.covers?.[id]
+ const raw=String(cover||'').replace(/^http:/,'https:').split('@')[0]
+ const urls=[]
+ if(fallback)urls.push('data:image/'+(fallback.startsWith('UklG')?'webp':'jpeg')+';base64,'+fallback)
+ if(/^https:\/\/i[0-9]+[.]hdslb[.]com\/bfs\//.test(raw))urls.push(raw+'@360w_480h_1c.webp',raw+'@240w_320h.jpg',raw)
+ img.referrerPolicy='no-referrer'
+ const next=()=>{
+   if(urls.length){img.src=urls.shift();return}
+   img.onerror=null
+   const text=document.createElement('span');text.className='placeholder';text.textContent=Array.from(title).slice(0,3).join('')
+   if(img.parentElement)img.replaceWith(text);else queueMicrotask(()=>img.replaceWith(text))
+ }
+ img.onerror=next;next()
+}
 const watched=saved('follows',{})
 function button(root,title,fn,cls=''){
  const el=document.createElement('button');el.textContent=title;el.onclick=fn;el.className=cls;root.append(el);return el
@@ -77,14 +91,15 @@ function homePage(all){
    const f=!Array.isArray(r)
    const b=button(strip,'',()=>f?movie(r):detail(r),f?'tile film':'tile')
    const i=document.createElement('img');i.alt='';i.loading='lazy';i.referrerPolicy='no-referrer'
-   i.src=f?'data:image/jpeg;base64,'+r.cover:r[4]+'@360w_480h_1c.webp'
+   if(f)i.src='data:image/jpeg;base64,'+r.cover;else poster(i,r)
    const t=document.createElement('strong');t.textContent=f?r.title:r[1]
-   const c=document.createElement('small');c.textContent=f?(Math.round(saved('aster-time-'+r.id,0))?'看到 '+Math.floor(saved('aster-time-'+r.id,0)/60)+' 分钟':r.tag):r[2]+' '+r[3]
+   const c=document.createElement('small');c.textContent=f?(Math.round(saved('aster-time-'+r.id,0))?'看到 '+Math.ceil(saved('aster-time-'+r.id,0)/60)+' 分钟':r.tag):r[2]+' '+r[3]
    b.append(i,t,c)
   }
  }
  rail('最近观看',saved('recent',[]).map(id=>films.find(r=>r.id===id)||all.find(r=>r[0]===id)).filter(Boolean))
  rail('追番有更新',all.filter(r=>r[0] in watched&&watched[r[0]]!==r[2]))
+ rail('多平台可选',library.anime.filter(r=>library.links[-r[0]]?.length))
  rail('番剧更新',library.anime)
  rail('国创更新',library.china)
  rail('开放动画',films.filter(r=>r!==film))
@@ -103,7 +118,7 @@ function show(){
    seen.add(r[0]);return (r[1]+' '+r[5]).toLowerCase().includes(query)
  })
  if(tab!==3){
-  const labels=tab===2?['全部','有更新']:['全部','连载中','已完结','有备用源']
+  const labels=tab===2?['全部','有更新']:['全部','连载中','已完结','多平台']
   labels.forEach((name,n)=>button($('filters'),name,()=>{mode=n;limit=24;show()},mode===n?'on':''))
   if(mode)rows=rows.filter(r=>tab===2?watched[r[0]]!==r[2]:mode===1?/更新至|连载/.test(r[2]):mode===2?/全\d+|完结/.test(r[2]):library.links[-r[0]]?.length)
  }
@@ -112,7 +127,7 @@ function show(){
  for(const r of rows.slice(0,limit)){
   const film=tab===3,card=button($('list'),'',()=>film?movie(r):detail(r),film?'tile film':'tile')
   const img=document.createElement('img');img.loading='lazy';img.referrerPolicy='no-referrer';img.alt=''
-  img.src=film?'data:image/jpeg;base64,'+r.cover:r[4]+'@360w_480h_1c.webp'
+  if(film)img.src='data:image/jpeg;base64,'+r.cover;else poster(img,r)
   const title=document.createElement('strong');title.textContent=film?r.title:r[1]
   const caption=document.createElement('small')
   caption.textContent=film?r.tag+' / '+Math.ceil(r.seconds/60)+' 分钟':[(r[0] in watched&&watched[r[0]]!==r[2])?'有更新':'',r[2],r[3]].filter(Boolean).join('  ')
@@ -132,14 +147,35 @@ function movie(r){
 async function detail(r){
  const [sid,title]=r,d=$('detail');focusId=sid
  document.body.style.overflow='hidden';d.hidden=false;d.replaceChildren()
- button(d,'‹ 返回',()=>{focusId=0;d.hidden=true;document.body.style.overflow='';show()})
- const follow=button(d,sid in watched?'取消追番':'追番',()=>{
+ d.scrollTop=0
+ const top=document.createElement('div');top.className='topline';d.append(top)
+ button(top,'‹ 返回',()=>{focusId=0;d.hidden=true;document.body.style.overflow='';show()})
+ const follow=button(top,sid in watched?'取消追番':'＋ 追番',()=>{
    if(sid in watched)delete watched[sid];else watched[sid]=r[2]
-   save('follows',watched);follow.textContent=sid in watched?'取消追番':'追番'
+   save('follows',watched);follow.textContent=sid in watched?'取消追番':'＋ 追番'
  })
- const h=document.createElement('h2');h.textContent=title;d.append(h)
+ const intro=document.createElement('div');intro.className='intro';d.append(intro)
+ const image=document.createElement('img');image.alt='';intro.append(image);poster(image,r)
+ const text=document.createElement('div');intro.append(text)
+ const h=document.createElement('h2');h.textContent=title;text.append(h)
+ const meta=document.createElement('p');meta.className='meta';meta.textContent=[r[2],r[3]].filter(Boolean).join('  /  ');text.append(meta)
+ let sources=library.links[-sid]||[],eps=[]
+ const open=(ep,preferred)=>{
+   recent(sid)
+   if(ep)save('last'+sid,ep[0])
+   const entries=[...sources,{first:library.first?.[sid],preferred}]
+   start(title,sid,ep?.[0]||0,ep?.[1]||title,entries,eps)
+ }
+ button(text,'播放与换源',()=>open(eps.find(x=>x[0]===saved('last'+sid))),'primary')
+ const bar=document.createElement('div');bar.className='sourcebar';d.append(bar)
+ function drawSources(){
+   bar.replaceChildren()
+   for(const item of asterOptions(title,sid,0,sources)){
+    button(bar,item.name,()=>open(null,item.name))
+   }
+ }
+ drawSources()
  const info=document.createElement('p');info.className='meta';info.textContent='正在读取选集…';d.append(info)
- const sources=library.links[-sid]||[]
  try{
   let data
   try{data=await api('episodes',sid);if(Number(data.result?.season_id)!==Number(sid)||!data.result?.episodes?.length)throw Error()}
@@ -147,18 +183,19 @@ async function detail(r){
   const reduced=data.result.episodes.map(x=>({id:x.ep_id||x.id,title:x.title,long_title:x.long_title,badge:x.badge}))
   save('season'+sid,{result:{media_id:data.result.media_id,episodes:reduced}})
   if(focusId!==sid)return
-  const eps=data.result.episodes.filter(x=>x.ep_id||x.id).reverse().map(x=>[x.ep_id||x.id,[/^\d+$/.test(x.title)?'第 '+x.title+' 集':x.title,x.long_title,x.badge].filter(Boolean).join('  ')])
+  eps=data.result.episodes.filter(x=>x.ep_id||x.id).reverse().map(x=>[x.ep_id||x.id,[/^\d+$/.test(x.title)?'第 '+x.title+' 集':x.title,x.long_title,x.badge].filter(Boolean).join('  ')])
   if(!eps.length)throw Error()
   if(sid in watched){watched[sid]=r[2];save('follows',watched)}
   info.textContent='最新在前'
-  const play=ep=>{recent(sid);save('last'+sid,ep[0]);start(title,sid,ep[0],ep[1],library.links[data.result.media_id]||sources,eps)}
+  sources=library.links[data.result.media_id]||sources;drawSources()
+  const play=ep=>open(ep)
   const last=eps.find(ep=>ep[0]===saved('last'+sid,null))
-  if(last)button(d,'上次选择  '+last[1],()=>play(last),'ep primary')
+  if(last)button(d,'上次选择  '+last[1],()=>play(last),'ep last')
   for(const ep of eps)button(d,ep[1],()=>play(ep),'ep')
  }catch{
   if(focusId!==sid)return
   info.textContent='暂时无法读取选集'
-  button(d,'重试',()=>detail(r));button(d,'打开播放器',()=>start(title,sid,0,title,[...sources],[]))
+  button(d,'重新读取选集',()=>detail(r))
  }
 }
 async function update(){
@@ -166,7 +203,7 @@ async function update(){
  $('refresh').disabled=true
  try{
   const parts=await Promise.all([api('index',1),api('index',4)])
-  const fresh=parts.map(x=>{if(!x.data?.list?.length)throw Error();return x.data.list.map(v=>[v.season_id,v.title,v.index_show,v.badge,v.cover.replace(/^http:/,'https:'),v.subTitle])})
+  const fresh=parts.map(x=>{if(!x.data?.list?.length)throw Error();return x.data.list.map(v=>[v.season_id,v.title,v.index_show,v.badge,(v.cover||'').replace(/^http:/,'https:'),v.subTitle])})
   const delta={fresh,time:Date.now()};apply(delta);save('updates',delta);show()
  }catch{$('note').textContent='刷新失败，显示已保存的目录'}finally{$('refresh').disabled=false}
 }

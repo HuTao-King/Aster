@@ -18,7 +18,7 @@ import java.util.*;
 import org.json.*;
 
 public class MainActivity extends Activity {
-    static final int BG=0xff11111c,PANEL=0xff212133,FG=0xfffaf9ff,SUB=0xffb3b1c9,LIME=0xffd8ff84,LILAC=0xffc1aaff;
+    static final int BG=0xff141114,PANEL=0xff2b2329,FG=0xfffff7f4,SUB=0xffcbb8c1,LIME=0xffff9d89,LILAC=0xffffc19c;
     static final int W=-1,H=-2;
     SharedPreferences prefs;
     final ArrayList<JSONObject> films=new ArrayList<>();
@@ -403,7 +403,7 @@ public class MainActivity extends Activity {
     }
     void markFilter(TextView chip){
         boolean on=filter.contentEquals(chip.getText());
-        chip.setTextColor(on?LILAC:SUB);bg(chip,on?0xff352b51:BG,12);pad(chip,12,6);chip.setSelected(on);
+        chip.setTextColor(on?LILAC:SUB);bg(chip,on?0xff512a31:BG,12);pad(chip,12,6);chip.setSelected(on);
     }
     int pos(JSONObject f){return prefs.getInt("p"+id(f),0);}
     long stamp(JSONObject f){return prefs.getLong("t"+id(f),0);}
@@ -439,7 +439,7 @@ public class MainActivity extends Activity {
             final JSONObject pick=current;
             FrameLayout frame=new FrameLayout(this);content.addView(frame,W,dp(204));bg(frame,PANEL,20);frame.setClipToOutline(true);
             cover(frame,pick,W);
-            View shade=new View(this);shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x00111122,0x40111122,0xfa141224}));frame.addView(shade,W,W);
+            View shade=new View(this);shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x00111122,0x40111122,0xfa241317}));frame.addView(shade,W,W);
             LinearLayout caption=box(null,false);pad(caption,16,14);
             text(caption,pos(pick)>0?"继续观看   "+time(pos(pick)/1000):local(pick)?pick.optString("series"):"今日推荐",13,LIME).setSingleLine(true);
             text(caption,pick.optString("title")+"   ▶",24,FG).setSingleLine(true);

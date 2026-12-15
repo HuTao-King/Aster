@@ -41,7 +41,7 @@ struct PlayerLibrary: UIViewRepresentable {
             if frame.isMainFrame {
                 decisionHandler((u.absoluteString == "about:blank" || u.absoluteString == "https://app.hutaoking.aster/") && action.navigationType == .other ? .allow : .cancel)
             } else {
-                let hosts = ["player.bilibili.com", "www.youtube.com"]
+                let hosts = ["player.bilibili.com", "www.youtube.com", "v.qq.com", "m.v.qq.com", "m.iqiyi.com", "www.iqiyi.com", "player.youku.com"]
                 decisionHandler(u.scheme == "https" && hosts.contains(u.host ?? "") ? .allow : .cancel)
             }
         }
@@ -58,7 +58,7 @@ struct PlayerLibrary: UIViewRepresentable {
             }
             guard let url = URL(string:"https://api.bilibili.com/pgc/"+path) else {replyHandler(nil,"地址错误");return}
             var request = URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:15)
-            request.setValue("Aster/0.6.0 iOS", forHTTPHeaderField:"User-Agent")
+            request.setValue("Aster/0.8.0 iOS", forHTTPHeaderField:"User-Agent")
             URLSession.shared.dataTask(with:request) { data,response,_ in
                 DispatchQueue.main.async {
                     guard let data = data, data.count < 12000000, (response as? HTTPURLResponse)?.statusCode == 200,

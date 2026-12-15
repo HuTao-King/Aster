@@ -4,21 +4,21 @@
 
 个人追番播放器。搜番、选集、换源都在 Aster 里完成。和朋友看同一部开放动画时，房主按下暂停，两边一起停。
 
-**v0.7.0**　[安卓 APK](https://github.com/HuTao-King/mellow-anime/raw/refs/heads/main/Aster.apk)　｜　[iPhone 压缩包](https://github.com/HuTao-King/mellow-anime/raw/refs/heads/main/Aster-iPhone.zip)　｜　[使用与构建指南](GUIDE.md)
+**v0.8.0**　[安卓 APK](https://github.com/HuTao-King/Aster/raw/refs/heads/main/Aster.apk)　｜　[iPhone 压缩包](https://github.com/HuTao-King/Aster/raw/refs/heads/main/Aster-iPhone.zip)　｜　[使用与构建指南](GUIDE.md)
 
 ## 在手机上打开
 
 | 设备 | 安装方式 |
 | --- | --- |
-| Android 8 及以上 | 下载 [Aster.apk](https://github.com/HuTao-King/mellow-anime/raw/refs/heads/main/Aster.apk) 后安装。旧版可直接覆盖更新。 |
-| iPhone | 安装免费的 [Scriptable](https://apps.apple.com/cn/app/scriptable/id1405459188)，将 [Aster.scriptable](https://github.com/HuTao-King/mellow-anime/raw/refs/heads/main/Aster.scriptable) 分享给它并导入。打开后点 Aster。无需 Mac。 |
+| Android 8 及以上 | 下载 [Aster.apk](https://github.com/HuTao-King/Aster/raw/refs/heads/main/Aster.apk) 后安装。旧版可直接覆盖更新。 |
+| iPhone | 安装免费的 [Scriptable](https://apps.apple.com/cn/app/scriptable/id1405459188)，将 [Aster.scriptable](https://github.com/HuTao-King/Aster/raw/refs/heads/main/Aster.scriptable) 分享给它并导入。打开后点 Aster。无需 Mac。 |
 | Safari | 站点所有者可将 [网页版](https://aster-anime-hk-51.jiabin-qian.chatgpt.site) 添加到主屏幕。若网络拦截该地址，请用上面的脚本版。 |
 
 iPhone 压缩包内含脚本和 Xcode 工程，不含签名 IPA。
 
 ## 更新 Aster
 
-从 0.6 或更早的版本升级时，需要先覆盖安装一次安卓包，或在 iPhone 上替换一次 Scriptable 脚本。不要卸载旧版。
+仓库已改名。从 0.7 或更早的版本升级时，需要先覆盖安装一次安卓包，或在 iPhone 上替换一次 Scriptable 脚本。不要卸载旧版。
 
 - 打开应用会检查 GitHub 的 main 分支。首页的「检查更新」可手动检查。「刷新」只更新追番目录。
 - 播放器、一起看、片库和线路按文件更新。iPhone 和网页版还会更新首页。新文件在下次打开时生效，正在看的视频不会中断。
@@ -47,8 +47,8 @@ iPhone 压缩包内含脚本和 Xcode 工程，不含签名 IPA。
 ## 平时怎么用
 
 - **首页**　从最近观看回到上次选过的作品。追番有更新时，优先显示新集。
-- **找片**　搜索番剧和国创。想提前找好替补线路，安卓选「多源」，iPhone 选「有备用源」。
-- **换源**　播放页直接换线。整季列表需要重新选集。开放动画切换节点时保留进度。
+- **找片**　搜索番剧和国创。想提前找好替补线路，安卓选「多源」，iPhone 选「多平台」。
+- **换源**　选集加载失败也可以打开播放器。可切换已匹配的平台，也可搜片或粘贴视频链接。搜片只提供搜索入口。整季列表需要重新选集。开放动画切换节点时保留进度。
 - **本地片单**　安卓支持批量导入、按集号排序、连播和定时停止。
 
 目录收录不代表一定可播。地区、会员和嵌入限制由平台决定。每位观众都需要能够访问自己的片源。
@@ -58,3 +58,7 @@ iPhone 压缩包内含脚本和 Xcode 工程，不含签名 IPA。
 [构建安卓包](GUIDE.md#构建)　｜　[运行测试](GUIDE.md#检查播放逻辑)　｜　[片源与署名](GUIDE.md#署名)
 
 仓库首页参考 [Animeko](https://github.com/open-ani/animeko) 的分平台下载入口和 [Aniyomi](https://github.com/aniyomiorg/aniyomi) 的功能导航。一起看采用 [Syncplay](https://github.com/Syncplay/syncplay) 的独立播放、同步进度思路。房间协议独立实现，不能互相加入房间。
+
+## 图片来源
+
+[胡桃头像](https://enka.network/ui/UI_AvatarIcon_Hutao.png)来自 Enka 的《原神》素材。角色与图像权利归米哈游及相关权利人。Aster 是个人项目，与游戏官方无关。番剧封面来自哔哩哔哩目录，首屏内置 32 张缩略图。

@@ -1,9 +1,9 @@
 {
-  "code": 10,
-  "name": "0.7.0",
-  "sha256": "00f0ca85a80906c02d163dc6dedd30e990d92908dd4570aee62e37183f314658",
-  "size": 947049,
-  "base": "22692ffad3b9fd0d48fa4e2f6b91a7ba74c63de75d7f02a1c48a4673747ee36d",
-  "delta": "0931d13f8e25d3456aca68de0323a03a4145e5668b270819b979317434c8c1f6",
-  "bytes": 66244
+  "code": 11,
+  "name": "0.8.0",
+  "sha256": "63d7f03747766e5af6c3c188b8ac50ecf7f1e1fa9e6956a2044fe3bae7682dd9",
+  "size": 1311797,
+  "base": "00f0ca85a80906c02d163dc6dedd30e990d92908dd4570aee62e37183f314658",
+  "delta": "6e6e41f9e6b8f7c6a1b6681d524e42d10b823e932bc3c406b3e0f5728e8a1ef3",
+  "bytes": 435192
 }

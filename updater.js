@@ -1,6 +1,6 @@
 // The bootstrap stays in the installed app. GitHub supplies data and web UI only.
 function asterUpdates(base, store, fetcher, cryptoApi){
-  const url='https://api.github.com/repos/HuTao-King/mellow-anime/git/'
+  const url='https://api.github.com/repositories/1497340918/git/'
   const slot='aster-ota-'+base.version
   const media=['catalog.json','mirrors.json','sources.tsv','bangumi.gz']
   function cached(){
@@ -30,9 +30,9 @@ function asterUpdates(base, store, fetcher, cryptoApi){
       const [mid,name,href]=line.split('\t')
       if(!/^-?\d+$/.test(mid))continue
       if(name==='alias'){alias.push([mid,href]);continue}
-      if(!href?.startsWith('https://www.youtube.com/playlist?'))continue
-      const list=new URL(href).searchParams.get('list')
-      if(list&&/^[A-Za-z0-9_-]{20,100}$/.test(list))(index[mid]??=[]).push({name:name+'（整季）',list})
+      if(!href?.startsWith('https://'))continue
+      const u=new URL(href)
+      if((u.hostname==='www.youtube.com'&&['/playlist','/watch'].includes(u.pathname))||['v.qq.com','www.iqiyi.com'].includes(u.hostname))(index[mid]??=[]).push({name,page:href})
     }
     for(const [sid,mid] of alias)if(index[mid])index[sid]=index[mid]
     if(!Object.keys(index).length)throw Error('empty sources')
@@ -84,7 +84,12 @@ function asterUpdates(base, store, fetcher, cryptoApi){
     const remote=JSON.parse(decoder.decode(await get('trees/main',512000)))
     if(remote.truncated||!Array.isArray(remote.tree))throw Error('tree')
     const tree=new Map(remote.tree.filter(f=>f.type==='blob').map(f=>[f.path,f.sha]))
-    const next={hash:{},files:{},checked:Date.now()}
+    if(tree.has('updates.json')&&tree.get('updates.json')!==current.release){
+      const data=await get('blobs/'+tree.get('updates.json'),4096)
+      if(await git(data)!==tree.get('updates.json'))throw Error('release')
+      if(JSON.parse(decoder.decode(data)).code<11)return -1
+    }
+    const next={release:tree.get('updates.json'),hash:{},files:{},checked:Date.now()}
     let changed=0
     for(const [name,original] of Object.entries(base.hash)){
       const sha=tree.get(name)

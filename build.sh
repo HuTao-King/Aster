@@ -9,7 +9,9 @@ b=$(mktemp -d "${TMPDIR:-/tmp}/mellow.XXXXXXXX")
 mkdir -p "$b/res/drawable" "$b/assets" "$b/classes"
 if [ -f Aster.apk ]; then cp Aster.apk "$b/previous.apk"; fi
 cp icon.xml "$b/res/drawable/"
-cp catalog.json bangumi.gz sources.tsv together.js viewer.js mirrors.json "$b/assets/"
+mkdir -p "$b/res/drawable-nodpi"
+cp aster-icon.png "$b/res/drawable-nodpi/hutao.png"
+cp first.json covers.json catalog.json bangumi.gz sources.tsv together.js viewer.js mirrors.json "$b/assets/"
 "$bt/aapt2" compile --dir "$b/res" -o "$b/res.zip"
 "$bt/aapt2" link --manifest AndroidManifest.xml -I "$jar" -A "$b/assets" -o "$b/base.apk" "$b/res.zip"
 javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$jar:$bt/core-lambda-stubs.jar" -d "$b/classes" MainActivity.java Playback.java Series.java IndexJob.java SeasonView.java SourceLinks.java AsterPlayer.java Updates.java Delta.java ApkProvider.java

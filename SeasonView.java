@@ -26,6 +26,8 @@ final class SeasonView {
         protected int sizeOf(String key,Bitmap b){return b.getByteCount();}
     };
     final List<Series.Entry> visible=new ArrayList<>();
+    volatile JSONObject backups=new JSONObject(),first=new JSONObject();
+    final ExecutorService launch=Executors.newSingleThreadExecutor();
     final Handler ui=new Handler(Looper.getMainLooper());
     int tab=3;
     LinearLayout feature;
@@ -42,20 +44,22 @@ final class SeasonView {
     boolean shown(){return a.section.equals("追番")&&!a.playingPage&&!a.isDestroyed();}
     void resume(){ui.removeCallbacks(tick);ui.post(tick);}
     void pause(){ui.removeCallbacks(tick);}
-    void close(){work.shutdownNow();posters.shutdownNow();ui.removeCallbacksAndMessages(null);}
+    void close(){launch.shutdownNow();work.shutdownNow();posters.shutdownNow();ui.removeCallbacksAndMessages(null);}
     void update(boolean manual){
         if(busy||a.isDestroyed())return;
         busy=true;
         if(shown()&&refresh!=null)refresh.setText("更新中");
         work.execute(()->{
             try{Series.load(a);
+                if(backups.length()==0)backups=new JSONObject(a.read(a.getAssets().open("covers.json")));
+                if(first.length()==0)first=new JSONObject(a.read(a.getAssets().open("first.json")));
                 if(multiple==null){
                     Set<Long> ids=new HashSet<>();
                     alternatives(0,0);
                     for(Map.Entry<Long,LinkedHashMap<String,String>> entry:links.entrySet()){
                         if(entry.getKey()>=0)continue;
                         for(String url:entry.getValue().keySet())
-                            if(url.matches("https://www[.]youtube[.]com/playlist[?]list=[a-zA-Z0-9_-]{20,100}"))ids.add(-entry.getKey());
+                            if(supported(url))ids.add(-entry.getKey());
                     }
                     multiple=ids;
                 }
@@ -75,13 +79,15 @@ ui.post(()->{if(shown()&&visible.isEmpty())render();});}
     void show(){
         LinearLayout top=a.box(a.root,false);a.pad(top,16,8);
         LinearLayout header=a.box(top,true);
-        a.grow(a.text(header,"Aster",27,FG));
+        ImageView icon=new ImageView(a);icon.setImageDrawable(a.getApplicationInfo().loadIcon(a.getPackageManager()));
+        header.addView(icon,a.dp(38),a.dp(38));a.gap(header,9);
+        TextView brand=a.text(header,"Aster",23,FG);brand.setSingleLine(true);a.grow(brand);
         
-        a.action(header,"检查更新",false,()->Updates.check(a,true));a.gap(header,6);
-        refresh=a.action(header,busy?"更新中":"刷新",false,()->update(true));
+        a.pad(a.action(header,"检查更新",false,()->Updates.check(a,true)),8,6);a.gap(header,6);
+        refresh=a.action(header,busy?"更新中":"刷新",false,()->update(true));a.pad(refresh,8,6);
         a.gap(top,10);
         EditText input=new EditText(a);input.setSingleLine(true);input.setText(query);input.setHint("搜番名或关键词");input.setHintTextColor(SUB);
-        input.setTextSize(15);input.setTextColor(FG);a.pad(input,14,10);a.bg(input,PANEL,14);top.addView(input,W,H);
+        input.setTextSize(15);input.setTextColor(FG);a.pad(input,14,10);a.bg(input,PANEL,16);top.addView(input,W,H);
         a.gap(top,8);
         LinearLayout filters=a.box(top,true);
         String[] labels={"首页","番剧","国创","在追","多源"};
@@ -116,7 +122,7 @@ ui.post(()->{if(shown()&&visible.isEmpty())render();});}
     }
     void style(LinearLayout bar){
         for(int i=0;i<5;i++){
-            TextView t=(TextView)bar.getChildAt(2*i);a.bg(t,(int)t.getTag()==tab?0xff352b51:BG,12);
+            TextView t=(TextView)bar.getChildAt(2*i);a.bg(t,(int)t.getTag()==tab?0xff532930:BG,14);
             t.setTextColor((int)t.getTag()==tab?LILAC:SUB);t.setSelected((int)t.getTag()==tab);
         }
     }
@@ -154,9 +160,9 @@ ui.post(()->{if(shown()&&visible.isEmpty())render();});}
         scroll.setHorizontalScrollBarEnabled(false);feature.addView(scroll,W,H);
         LinearLayout strip=a.box(null,true);strip.setGravity(Gravity.TOP);scroll.addView(strip,H,H);
         for(Series.Entry e:rows.subList(0,Math.min(rows.size(),10))){
-            LinearLayout col=a.box(null,false);strip.addView(col,a.dp(112),H);
+            LinearLayout col=a.box(null,false);strip.addView(col,a.dp(120),H);
             ImageView poster=new ImageView(a);a.bg(poster,PANEL,12);poster.setClipToOutline(true);
-            poster.setScaleType(ImageView.ScaleType.CENTER_CROP);col.addView(poster,W,a.dp(148));loadPoster(poster,e);
+            poster.setScaleType(ImageView.ScaleType.CENTER_CROP);col.addView(poster,W,a.dp(160));loadPoster(poster,e);
             a.gap(col,6);TextView name=a.text(col,e.title,14,FG);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);
             TextView sub=a.text(col,e.info,12,LILAC);sub.setSingleLine(true);
             col.setOnClickListener(v->details(e));a.gap(strip,12);
@@ -182,7 +188,10 @@ ui.post(()->{if(shown()&&visible.isEmpty())render();});}
             if(saved.containsKey("follow"+e.id)&&unread(e))news.add(e);
         }
         Collections.sort(recent,(x,y)->Long.compare(prefs.getLong("played"+y.id,0),prefs.getLong("played"+x.id,0)));
-        rail("最近观看",recent);rail("追番有更新",news);rail("国创更新",snap.china);
+        rail("最近观看",recent);rail("追番有更新",news);
+        List<Series.Entry> other=new ArrayList<>();
+        if(multiple!=null)for(Series.Entry e:visible)if(multiple.contains(e.id)){other.add(e);if(other.size()==10)break;}
+        rail("多平台可选",other);rail("国创更新",snap.china);
         a.text(feature,"番剧更新",19,FG);
         visible.clear();visible.addAll(snap.anime);
     }
@@ -191,8 +200,8 @@ ui.post(()->{if(shown()&&visible.isEmpty())render();});}
         final ImageView cover=new ImageView(a);
         final TextView title,sub,meta;
         Card(){
-            line.setTag(this);a.pad(line,0,8);a.bg(cover,PANEL,9);cover.setClipToOutline(true);
-            cover.setScaleType(ImageView.ScaleType.CENTER_CROP);line.addView(cover,a.dp(72),a.dp(96));a.gap(line,14);
+            line.setTag(this);a.pad(line,0,8);a.bg(cover,PANEL,13);cover.setClipToOutline(true);
+            cover.setScaleType(ImageView.ScaleType.CENTER_CROP);line.addView(cover,a.dp(80),a.dp(108));a.gap(line,14);
             LinearLayout col=a.box(line,false);a.grow(col);
             title=a.text(col,"",16,FG);title.setTypeface(Typeface.DEFAULT_BOLD);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);
             sub=a.text(col,"",13,SUB);sub.setSingleLine(true);sub.setEllipsize(TextUtils.TruncateAt.END);
@@ -204,46 +213,80 @@ ui.post(()->{if(shown()&&visible.isEmpty())render();});}
             loadPoster(cover,e);
         }
     }
+    static boolean supported(String url){
+        return url.startsWith("https://www.youtube.com/playlist?")||url.startsWith("https://www.youtube.com/watch?")||
+            url.startsWith("https://v.qq.com/detail/")||url.startsWith("https://www.iqiyi.com/");
+    }
+    Bitmap decode(byte[] raw){
+        BitmapFactory.Options opt=new BitmapFactory.Options();opt.inJustDecodeBounds=true;
+        BitmapFactory.decodeByteArray(raw,0,raw.length,opt);
+        if(opt.outWidth<30||opt.outHeight<30||opt.outWidth>10000||opt.outHeight>10000)return null;
+        opt.inJustDecodeBounds=false;opt.inSampleSize=1;
+        while(opt.outWidth/opt.inSampleSize>540||opt.outHeight/opt.inSampleSize>720)opt.inSampleSize*=2;
+        return BitmapFactory.decodeByteArray(raw,0,raw.length,opt);
+    }
+    Bitmap fetchPoster(Series.Entry e){
+        String offline=backups.optString(String.valueOf(e.id),"");
+        if(!offline.isEmpty())try{
+            Bitmap b=decode(android.util.Base64.decode(offline,0));if(b!=null)return b;
+        }catch(Exception ignored){}
+        String url=e.cover.replaceFirst("^http:","https:").split("@",2)[0];
+        if(!url.matches("https://i[0-9]+[.]hdslb[.]com/bfs/[^?#]+"))return null;
+        File disk=new File(a.getCacheDir(),"poster-"+Math.floorMod(url.hashCode(),160));
+        try(DataInputStream in=new DataInputStream(new FileInputStream(disk))){
+            if(in.readUTF().equals(url)){
+                Bitmap b=decode(Delta.read(in,2000000));if(b!=null)return b;
+            }
+        }catch(IOException ignored){}
+        for(String end:new String[]{"@240w_320h_1c.webp","@240w_320h.jpg",""}){
+            if(Thread.currentThread().isInterrupted())break;
+            HttpURLConnection c=null;
+            try{
+                c=(HttpURLConnection)new URL(url+end).openConnection();
+                c.setConnectTimeout(4000);c.setReadTimeout(5500);c.setInstanceFollowRedirects(false);
+                if(c.getResponseCode()!=200)continue;
+                byte[] raw=Delta.read(c.getInputStream(),2000000);
+                Bitmap image=decode(raw);if(image==null)continue;
+                if(raw.length<180000)try(DataOutputStream out=new DataOutputStream(new FileOutputStream(disk))){
+                    out.writeUTF(url);out.write(raw);
+                }catch(IOException ignored){}
+                return image;
+            }catch(Exception ignored){}finally{if(c!=null)c.disconnect();}
+        }
+        return null;
+    }
     void loadPoster(ImageView cover,Series.Entry e){
-            String url=e.cover;
-            if(url.equals(cover.getTag())&&cover.getDrawable()!=null)return;
-            cover.setTag(url);Bitmap hit=covers.get(url);cover.setImageBitmap(hit);
-            if(hit!=null||!url.matches("https://i[0-9]+[.]hdslb[.]com/bfs/[^?#]+"))return;
-            posters.execute(()->{
-
-                HttpURLConnection c=null;
-                try{
-                    c=(HttpURLConnection)new URL(url+"@180w_240h_1c.webp").openConnection();
-                    c.setInstanceFollowRedirects(false);c.setConnectTimeout(5000);c.setReadTimeout(6000);
-                    if(c.getResponseCode()!=200||c.getContentLength()>500000)return;
-                    Bitmap image;
-                    try(InputStream in=c.getInputStream()){image=BitmapFactory.decodeStream(in);}
-                    if(image!=null){
-                        covers.put(url,image);
-                        ui.post(()->{if(shown()&&url.equals(cover.getTag()))cover.setImageBitmap(image);});
-                    }
-                }catch(IOException ignored){}finally{if(c!=null)c.disconnect();}
-            });
+        String key=e.id+"|"+e.cover;
+        cover.setTag(key);cover.setContentDescription(e.title);
+        Bitmap hit=covers.get(key);cover.setImageBitmap(hit);if(hit!=null)return;
+        cover.setImageDrawable(a.getApplicationInfo().loadIcon(a.getPackageManager()));
+        posters.execute(()->{
+            Bitmap b=covers.get(key);if(b==null)b=fetchPoster(e);
+            if(b==null)return;
+            final Bitmap image=b;covers.put(key,image);
+            ui.post(()->{if(shown()&&key.equals(cover.getTag()))cover.setImageBitmap(image);});
+        });
     }
     volatile Map<Long,LinkedHashMap<String,String>> links;
     synchronized Map<String,String> alternatives(long season,long media)throws IOException{
         if(links==null)links=SourceLinks.load(Updates.asset(a,"sources.tsv"));
-        Map<String,String> matched=links.get(media>0?media:-season);
+        Map<String,String> matched=links.get(media>0?media:-season);if(matched==null)matched=links.get(-season);
         return matched==null?Collections.emptyMap():matched;
     }
     void playInside(Series.Entry e,long ep,String label,long media,JSONArray episodes){
-        work.execute(()->{
+        JSONArray snapshot=new JSONArray();
+        for(int i=0;i<episodes.length();i++)snapshot.put(episodes.opt(i));
+        launch.execute(()->{
             try{
                 JSONArray choices=new JSONArray();
-                for(Map.Entry<String,String> item:alternatives(e.id,media).entrySet()){
-                    Uri u=Uri.parse(item.getKey());
-                    if(!"www.youtube.com".equals(u.getHost())||!"/playlist".equals(u.getPath()))continue;
-                    String list=u.getQueryParameter("list");
-                    if(list!=null&&list.matches("[a-zA-Z0-9_-]{20,100}"))
-                        choices.put(new JSONObject().put("name",item.getValue()+"（整季）").put("list",list));
-                }
-                
-                String payload=new JSONArray().put(e.title).put(e.id).put(ep).put(label).put(choices).put(episodes).toString();
+                try{
+                    for(Map.Entry<String,String> item:alternatives(e.id,media).entrySet()){
+                        if(supported(item.getKey()))choices.put(new JSONObject().put("name",item.getValue()).put("page",item.getKey()));
+                    }
+                }catch(IOException ignored){}
+                if(first.length()==0)try{first=new JSONObject(a.read(a.getAssets().open("first.json")));}catch(Exception ignored){}
+                choices.put(new JSONObject().put("first",first.optLong(String.valueOf(e.id),0)));
+                String payload=new JSONArray().put(e.title).put(e.id).put(ep).put(label).put(choices).put(snapshot).toString();
                 ui.post(()->{
                     if(a.isDestroyed()||!a.active)return;
                     a.startActivity(new Intent(a,AsterPlayer.class).putExtra("data",payload));
@@ -256,10 +299,18 @@ ui.post(()->{if(shown()&&visible.isEmpty())render();});}
         long[] media={prefs.getLong("media"+e.id,0)};
         JSONArray playlist=new JSONArray();
         boolean followed=following(e);
-        LinearLayout body=a.box(null,false);a.pad(body,20,6);
-        TextView info=a.text(body,e.info+"  "+e.badge+"\n正在读取选集…",14,SUB);
-        ListView episodes=new ListView(a);body.addView(episodes,W,a.dp(245));
-        AlertDialog dialog=new AlertDialog.Builder(a).setTitle(e.title).setView(body)
+        LinearLayout body=a.box(null,false);a.pad(body,18,10);body.setBackgroundColor(BG);
+        LinearLayout intro=a.box(body,true);ImageView art=new ImageView(a);
+        art.setScaleType(ImageView.ScaleType.CENTER_CROP);a.bg(art,PANEL,12);art.setClipToOutline(true);
+        intro.addView(art,a.dp(80),a.dp(108));loadPoster(art,e);a.gap(intro,14);
+        LinearLayout meta=a.box(intro,false);a.grow(meta);
+        TextView name=a.text(meta,e.title,19,FG);name.setMaxLines(3);name.setEllipsize(TextUtils.TruncateAt.END);a.gap(meta,4);
+        TextView info=a.text(meta,e.info+"  "+e.badge+"\n正在读取选集…",14,SUB);
+        a.gap(body,12);TextView go=a.action(body,"播放与换源",true,()->playInside(e,0,e.title,media[0],playlist));go.setLayoutParams(new LinearLayout.LayoutParams(W,H));
+        a.gap(body,8);
+        ListView episodes=new ListView(a);episodes.setDivider(null);
+        body.addView(episodes,W,Math.min(a.dp(260),a.getResources().getDisplayMetrics().heightPixels/3));
+        AlertDialog dialog=new AlertDialog.Builder(a,android.R.style.Theme_Material_Dialog_Alert).setView(body)
           .setPositiveButton("继续播放",null)
           .setNeutralButton(followed?"取消追番":"追番",(d,w)->{
               SharedPreferences.Editor edit=prefs.edit();
@@ -268,7 +319,13 @@ ui.post(()->{if(shown()&&visible.isEmpty())render();});}
           }).setNegativeButton("关闭",null).show();
         Button resume=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
         boolean prior=prefs.getLong("lastEp"+e.id,0)>0;
-        if(!prior)resume.setText("打开播放器");
+        if(!prior)resume.setVisibility(View.GONE);
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setTextColor(LILAC);
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(SUB);resume.setTextColor(LIME);
+        dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(BG));
+        if(a.getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE){
+            intro.setVisibility(View.GONE);
+        }
         resume.setOnClickListener(v->playInside(e,prefs.getLong("lastEp"+e.id,0),prefs.getString("lastTitle"+e.id,""),media[0],playlist));
         work.execute(()->{
             try{
@@ -293,16 +350,16 @@ ui.post(()->{if(shown()&&visible.isEmpty())render();});}
                         String text=labels.get(i);
                         playlist.put(new JSONArray().put(ids.get(i).longValue()).put(text.substring(0,Math.min(text.length(),90))));
                     }
-                    info.setText("选集  /  最新在前");
+                    info.setText(e.info+"  "+e.badge+"\n最新在前");
                     episodes.setAdapter(new ArrayAdapter<String>(a,android.R.layout.simple_list_item_1,labels){
                         @Override public View getView(int i,View recycled,ViewGroup parent){
                             TextView t=(TextView)super.getView(i,recycled,parent);
-                            t.setTextColor(FG);t.setTextSize(14);t.setMaxLines(2);t.setEllipsize(TextUtils.TruncateAt.END);return t;
+                            a.pad(t,10,12);t.setMinHeight(a.dp(48));t.setTextColor(FG);t.setTextSize(14);t.setMaxLines(2);t.setEllipsize(TextUtils.TruncateAt.END);return t;
                         }
                     });
                     episodes.setOnItemClickListener((p,v,i,id)->playInside(e,ids.get(i),labels.get(i),media[0],playlist));
                 });
-            }catch(Exception ex){ui.post(()->{if(dialog.isShowing())info.setText("选集暂时不可用，可尝试已有来源");});}
+            }catch(Exception ex){ui.post(()->{if(dialog.isShowing())info.setText("选集暂时不可用，仍可换源");});}
         });
     }
 }

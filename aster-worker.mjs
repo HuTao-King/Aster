@@ -1,4 +1,4 @@
-const manifest={name:"Aster",short_name:"Aster",start_url:"/",scope:"/",display:"standalone",background_color:"#10101c",theme_color:"#10101c",icons:[{src:"/icon.png",type:"image/png",sizes:"180x180"}]}
+const manifest={name:"Aster",short_name:"Aster",start_url:"/",scope:"/",display:"standalone",background_color:"#141114",theme_color:"#141114",icons:[{src:"/icon.png?v=8",type:"image/png",sizes:"256x256"}]}
 function bytes(data){return Uint8Array.from(atob(data),v=>v.charCodeAt(0))}
 export default {
  async fetch(request){
@@ -23,7 +23,7 @@ export default {
   try{
    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000)
    try{
-    const r=await fetch('https://api.bilibili.com/pgc/'+endpoint,{redirect:'error',headers:{Accept:'application/json','User-Agent':'Aster/0.7.0'},signal:ctrl.signal})
+    const r=await fetch('https://api.bilibili.com/pgc/'+endpoint,{redirect:'error',headers:{Accept:'application/json','User-Agent':'Aster/0.8.0'},signal:ctrl.signal})
     if(!r.ok)throw Error()
     const payload=await r.json()
     if(payload.code!==0)throw Error()

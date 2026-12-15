@@ -12,7 +12,7 @@ async function requestData(kind,id) {
   else throw Error('Unsupported lookup')
   const req = new Request('https://api.bilibili.com/pgc/'+query)
   req.timeoutInterval=12
-  req.headers={'User-Agent':'Aster/0.5.0 iPhone'}
+  req.headers={'User-Agent':'Aster/0.8.0 iPhone'}
   const data=await req.loadJSON()
   if (data.code!==0)throw Error('Unavailable')
   return data

@@ -11,7 +11,7 @@ import android.provider.Settings;
 import org.json.*;
 
 final class Updates {
-    static final String API="https://api.github.com/repos/HuTao-King/mellow-anime/git/";
+    static final String API="https://api.github.com/repositories/1497340918/git/";
     static final String[] ASSETS={"catalog.json","mirrors.json","sources.tsv","bangumi.gz","viewer.js","together.js"};
     static final AtomicBoolean busy=new AtomicBoolean();
     static int version(Context c){

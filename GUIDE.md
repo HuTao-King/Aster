@@ -18,7 +18,7 @@
 
 ## 发布更新
 
-客户端只读取 HuTao-King/mellow-anime 的 main 分支。仓库须能匿名读取。前台启动或恢复时自动检查，成功后 15 分钟内不重复检查。Android 与 iPhone 的「检查更新」可立即重查。更新过程不上传观看记录。无需在手机上配置 GitHub 令牌。
+客户端只读取 HuTao-King/Aster 的 main 分支。仓库须能匿名读取。前台启动或恢复时自动检查，成功后 15 分钟内不重复检查。Android 与 iPhone 的「检查更新」可立即重查。更新过程不上传观看记录。无需在手机上配置 GitHub 令牌。
 
 1. 只改资源时，把相关文件一起提交到 main。客户端按 Git 文件标识下载有变化的文件。README 等文档的变更不会触发资源下载。
 2. 安卓、Scriptable 和网页版共同检查 viewer.js、together.js、catalog.json、mirrors.json、sources.tsv、bangumi.gz。Scriptable 和网页也检查 mobile.html。保持文件名、数据结构与播放器入口兼容。更新播放器时测试新旧壳。只有可信维护者可以写入 main，因为播放器脚本会在应用的网页环境执行。

@@ -1,6 +1,4 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
- <path android:fillColor="#141427" android:pathData="M0,0H108V108H0Z"/>
- <path android:fillColor="#B6A0FF" android:pathData="M25,36Q25,29 33,29H75Q83,29 83,36V71Q83,79 75,79H33Q25,79 25,71Z"/>
- <path android:fillColor="#141427" android:pathData="M46,41L67,54L46,67Z"/>
- <path android:fillColor="#D8FF84" android:pathData="M78,17L82,26L91,30L82,34L78,43L74,34L65,30L74,26Z"/>
-</vector>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+ <item><shape android:shape="rectangle"><gradient android:startColor="#FFD197" android:endColor="#A53A46" android:angle="270"/><corners android:radius="12dp"/></shape></item>
+ <item><bitmap android:src="@drawable/hutao" android:gravity="fill" android:filter="true"/></item>
+</layer-list>
