@@ -161,45 +161,123 @@ final class SeasonView {
             });
         }
     }
+    volatile Map<Long,LinkedHashMap<String,String>> links;
+    synchronized Map<String,String> alternatives(long season,long media)throws IOException{
+        if(links==null)links=SourceLinks.load(a.getAssets().open("sources.tsv"));
+        Map<String,String> matched=links.get(media>0?media:-season);
+        return matched==null?Collections.emptyMap():matched;
+    }
+    void chooseSource(Series.Entry e,long episode,String raw,long media){
+        String n=SourceLinks.number(raw);
+        String label=n.isEmpty()?raw:"第 "+n+" 集";
+        String heading=e.title+(label.isEmpty()?"":"  /  "+label);
+        String direct="https://www.bilibili.com/bangumi/play/"+(episode>0?"ep"+episode:"ss"+e.id);
+        String search=e.title+(n.isEmpty()?"":" 第"+n+"集");
+        ScrollView sc=new ScrollView(a);
+        LinearLayout box=a.box(sc,false);a.pad(box,18,8);
+        TextView status=a.text(box,"选择播放来源",13,SUB);
+        AlertDialog chooser=new AlertDialog.Builder(a).setTitle(heading).setView(sc).setNegativeButton("返回选集",null).create();
+        String previous=prefs.getString("platform"+e.id,"");
+        if(!previous.isEmpty())status.setText("上次打开  "+previous);
+        addLink(box,episode>0?"哔哩哔哩    本集":"哔哩哔哩    选集",direct,"哔哩哔哩",e,episode,raw,status);
+        a.gap(box,8);
+        TextView bus=a.action(box,n.isEmpty()?"动漫巴士    搜番":"动漫巴士    查找同集号",false,()->{});
+        bus.setLayoutParams(new LinearLayout.LayoutParams(W,H));
+        String fallback=SourceLinks.search(e.title);
+        bus.setOnClickListener(v->{
+            if(n.isEmpty()){launch(fallback,"动漫巴士",e,episode,raw,status);return;}
+            bus.setEnabled(false);bus.setText("正在核对番名和集号…");
+            work.execute(()->{
+                String result=null;
+                try{
+                    String show=SourceLinks.findShow(SourceLinks.readPage(fallback),e.title);
+                    if(show!=null)result=SourceLinks.findEpisode(SourceLinks.readPage(SourceLinks.BUS+"/v/"+show+".html"),show,n);
+                }catch(IOException ignored){}
+                final String match=result;
+                ui.post(()->{
+                    if(!chooser.isShowing()||a.isDestroyed())return;
+                    bus.setEnabled(true);
+                    bus.setText(match==null?"未匹配到同集号，去动漫巴士搜索":"动漫巴士    第 "+n+" 集候选 ↗");
+                    bus.setOnClickListener(t->launch(match==null?fallback:match,"动漫巴士",e,episode,raw,status));
+                });
+            });
+        });
+        LinearLayout catalog=a.box(box,false);
+        a.gap(box,14);a.text(box,"按片名搜索",13,SUB);
+        addLink(box,"腾讯视频","https://v.qq.com/x/search/?q="+SourceLinks.encode(e.title),"腾讯视频",e,episode,raw,status);
+        addLink(box,"爱奇艺","https://so.iqiyi.com/so/q_"+SourceLinks.encode(e.title),"爱奇艺",e,episode,raw,status);
+        addLink(box,"YouTube  "+label,"https://www.youtube.com/results?search_query="+SourceLinks.encode(search),"YouTube",e,episode,raw,status);
+        a.gap(box,12);a.text(box,"外部网站的集数、地区和会员要求可能不同。",12,SUB);
+        chooser.show();
+        work.execute(()->{
+            try{
+                Map<String,String> entries=alternatives(e.id,media);
+                ui.post(()->{
+                    if(!chooser.isShowing()||a.isDestroyed()||entries.isEmpty())return;
+                    a.gap(catalog,14);a.text(catalog,"作品页与播放列表",13,SUB);
+                    for(Map.Entry<String,String> entry:entries.entrySet())
+                        addLink(catalog,entry.getValue()+" ↗",entry.getKey(),entry.getValue(),e,episode,raw,status);
+                });
+            }catch(IOException ignored){}
+        });
+    }
+    void addLink(LinearLayout parent,String label,String url,String name,Series.Entry e,long episode,String raw,TextView status){
+        a.gap(parent,8);
+        TextView button=a.action(parent,label,false,()->launch(url,name,e,episode,raw,status));
+        button.setLayoutParams(new LinearLayout.LayoutParams(W,H));
+    }
+    void launch(String url,String name,Series.Entry e,long ep,String raw,TextView status){
+        try{
+            a.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));
+            SharedPreferences.Editor edit=prefs.edit().putString("platform"+e.id,name);
+            if(ep>0)edit.putLong("lastEp"+e.id,ep).putString("lastTitle"+e.id,raw);
+            edit.apply();
+            status.setText("上次打开  "+name);
+        }catch(ActivityNotFoundException|SecurityException ex){a.toast("打开失败，请选其他来源");}
+    }
     void details(Series.Entry e){
-        String url="https://www.bilibili.com/bangumi/play/ss"+e.id;
+        long[] media={prefs.getLong("media"+e.id,0)};
         boolean followed=following(e);
         LinearLayout body=a.box(null,false);a.pad(body,20,6);
         TextView info=a.text(body,e.info+"  "+e.badge+"\n正在读取选集…",14,SUB);
         ListView episodes=new ListView(a);body.addView(episodes,W,a.dp(245));
         AlertDialog dialog=new AlertDialog.Builder(a).setTitle(e.title).setView(body)
-          .setPositiveButton("去 B 站看",(d,w)->a.open(url))
+          .setPositiveButton("换源",null)
           .setNeutralButton(followed?"取消追番":"追番",(d,w)->{
               SharedPreferences.Editor edit=prefs.edit();
               if(followed)edit.remove("follow"+e.id);else edit.putString("follow"+e.id,e.info);
               edit.apply();render();
           }).setNegativeButton("关闭",null).show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->chooseSource(e,prefs.getLong("lastEp"+e.id,0),prefs.getString("lastTitle"+e.id,""),media[0]));
         work.execute(()->{
             try{
                 JSONObject data=Series.request("view/web/season?season_id="+e.id).getJSONObject("result");
                 JSONArray array=data.getJSONArray("episodes");
                 ArrayList<String> labels=new ArrayList<>();
                 ArrayList<Long> ids=new ArrayList<>();
+                ArrayList<String> titles=new ArrayList<>();
                 for(int i=array.length()-1;i>=0;i--){
                     JSONObject v=array.optJSONObject(i);if(v==null)continue;
                     long key=v.optLong("ep_id",v.optLong("id"));if(key<=0)continue;
-                    String t=v.optString("title");if(t.matches("[0-9]+"))t="第 "+t+" 话";
+                    String t=v.optString("title");titles.add(t);if(t.matches("[0-9]+"))t="第 "+t+" 话";
                     labels.add(t+"  "+v.optString("long_title")+"  "+v.optString("badge"));ids.add(key);
                 }
                 if(ids.isEmpty())throw new IOException();
                 ui.post(()->{
                     if(!dialog.isShowing()||a.isDestroyed())return;
                     if(unread(e)){prefs.edit().putString("follow"+e.id,e.info).apply();render();}
-                    info.setText("选集  /  最新在前，点击前往 B 站");
+                    media[0]=data.optLong("media_id",media[0]);
+                    prefs.edit().putLong("media"+e.id,media[0]).apply();
+                    info.setText("最新在前，点选集数切换来源");
                     episodes.setAdapter(new ArrayAdapter<String>(a,android.R.layout.simple_list_item_1,labels){
                         @Override public View getView(int i,View recycled,ViewGroup parent){
                             TextView t=(TextView)super.getView(i,recycled,parent);
                             t.setTextColor(FG);t.setTextSize(14);t.setMaxLines(2);t.setEllipsize(TextUtils.TruncateAt.END);return t;
                         }
                     });
-                    episodes.setOnItemClickListener((p,v,i,id)->a.open("https://www.bilibili.com/bangumi/play/ep"+ids.get(i)));
+                    episodes.setOnItemClickListener((p,v,i,id)->chooseSource(e,ids.get(i),titles.get(i),media[0]));
                 });
-            }catch(Exception ex){ui.post(()->{if(dialog.isShowing())info.setText("暂时无法获取选集，可以直接打开 B 站");});}
+            }catch(Exception ex){ui.post(()->{if(dialog.isShowing())info.setText("选集暂时不可用，点“换源”试试其他平台");});}
         });
     }
 }
