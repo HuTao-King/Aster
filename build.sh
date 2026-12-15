@@ -22,6 +22,6 @@ if [ ! -f "$keys/app.p12" ]; then
   openssl rand -hex 32 > "$keys/password"
   keytool -genkeypair -keystore "$keys/app.p12" -alias mellow -storepass:file "$keys/password" -keyalg RSA -keysize 3072 -validity 10000 -dname 'CN=Mellow Android'
 fi
-"$bt/apksigner" sign --ks "$keys/app.p12" --ks-pass "file:$keys/password" --out "$PWD/../MellowAnime.apk" "$b/aligned.apk"
-"$bt/apksigner" verify --verbose ../MellowAnime.apk
-"$bt/aapt" dump badging ../MellowAnime.apk | head -10
+"$bt/apksigner" sign --ks "$keys/app.p12" --ks-pass "file:$keys/password" --out "$PWD/../Aster.apk" "$b/aligned.apk"
+"$bt/apksigner" verify --verbose ../Aster.apk
+"$bt/aapt" dump badging ../Aster.apk | head -10

@@ -1,6 +1,6 @@
-# 帧屿 Mellow Anime
+# Aster
 
-安卓开放动画播放器。支持 Android 8.0 及以上。下载本仓库的 MellowAnime.apk 安装。更新前请核对包名 app.hutaoking.mellow 和签名。
+安卓开放动画播放器。支持 Android 8.0 及以上。下载本仓库的 Aster.apk 安装。更新前请核对包名 app.hutaoking.mellow 和签名。
 
 ## 使用
 

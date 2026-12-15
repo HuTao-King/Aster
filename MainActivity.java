@@ -96,7 +96,7 @@ public class MainActivity extends Activity {
         playingPage=false;selected=null;page();
         LinearLayout p=scroller();
         LinearLayout bar=box(p,true);
-        grow(text(bar,"帧屿",28,FG));
+        grow(text(bar,"Aster",28,FG));
         action(bar,syncing?"采集中…":"更新片源",false,this::refresh);
         gap(p,14);
         EditText input=new EditText(this);input.setText(query);input.setSingleLine(true);
@@ -291,7 +291,7 @@ public class MainActivity extends Activity {
                 try{
                     c=(HttpURLConnection)new URL("https://archive.org/metadata/"+id(f)).openConnection();
                     c.setConnectTimeout(7000);c.setReadTimeout(9000);c.setInstanceFollowRedirects(false);
-                    c.setRequestProperty("User-Agent","MellowAnime/0.1 (Android open film catalog)");
+                    c.setRequestProperty("User-Agent","Aster/0.1.1 (Android open film catalog)");
                     if(c.getResponseCode()!=200)continue;
                     JSONObject data=new JSONObject(read(c.getInputStream()));
                     String license=data.getJSONObject("metadata").getString("licenseurl").replace("http:","https:");
