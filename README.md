@@ -2,6 +2,18 @@
 
 安卓开放动画播放器。支持 Android 8.0 及以上。下载本仓库的 Aster.apk 安装。更新前请核对包名 app.hutaoking.mellow 和签名。
 
+## 0.3.0 追番
+
+Aster 内置哔哩哔哩公开番剧与国创索引的压缩快照，不包含视频。首次打开可离线搜片名。搜索范围包括两个分类，“在追”只查已关注的条目。点击条目在线读取正片选集，最新集在前。点击集数后交给 B 站客户端或浏览器播放。登录、会员、地区和下架状态以 B 站为准。Aster 不读取账号凭据，也不读取 B 站观看进度。
+
+点“追番”保存关注。目录的集数说明变化时，“在追”显示“有更新”。成功打开选集后清除这个标记。关注记录保存在本机，不发送给网站。原开放动画仍在“发现”页。
+
+- 打开应用时检查最新目录，前台每 5 分钟检查一次，点“刷新”可立即检查。每次增量查询各分类最近更新的 100 条，按 season_id 合并。
+- 安卓系统约每 30 分钟调度一次后台增量检查。距离上次全量同步超过 7 天时，在充电且网络不计费的维护窗口核对所有分页，移除已下架条目。强制停止、省电模式、网络故障可能延迟同步。长时间离线漏掉的旧变更等待下一次全量核对。
+- “更新时间”按手机本地时间显示。请求异常保留旧索引。公开接口不是稳定性承诺，目录可能与登录后结果不同。
+- bangumi.py 生成打包用的 bangumi.gz。执行 python3 bangumi.py 后执行 python3 test_bangumi.py。Series.java 管理索引和缓存。IndexJob.java 负责定时任务。SeasonView.java 提供搜索、追番、选集界面。
+- 站点入口 https://www.bilibili.com/anime/index/ 和 https://www.bilibili.com/guochuang/index/ 。仅个人使用，不包含正片或解锁功能。
+
 ## 0.2.0 本地片单
 
 1. 点“导入”，在系统文件选择器里多选同一季的视频。输入片单名。后续导入同名片单可追加集数。
@@ -38,7 +50,7 @@ python3 catalog.py
 
 使用 JDK 21、Android SDK 36、Build Tools 36.0.0、zip、OpenSSL。设置 JAVA_HOME 和 ANDROID_HOME，在源码目录执行 bash build.sh。安装包写入上级目录。初次构建在用户目录的 .android/mellow-signing 创建签名，或用 MELLOW_KEYS 指向已有签名目录。保管好签名，切勿上传。覆盖安装必须使用原签名，发布新版本前递增 AndroidManifest.xml 的 versionCode。
 
-MainActivity.java 负责界面、播放、本地记录和片源更新。catalog.json 保存目录。icon.xml 为启动图标。AndroidManifest.xml 声明唯一权限 INTERNET。
+MainActivity.java 负责界面、播放、本地记录和片源更新。catalog.json 保存目录。icon.xml 为启动图标。AndroidManifest.xml 声明网络访问、网络状态和重启后恢复定时任务所需的权限。
 
 ## 署名
 

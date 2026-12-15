@@ -25,7 +25,8 @@ public class MainActivity extends Activity {
     final Map<String,Bitmap> art=new HashMap<>();
     LinearLayout root,content;
     ScrollView scroll;
-    String section="发现", query="";
+    String section="追番", query="";
+    SeasonView seasons;
     JSONObject selected;
     VideoView video;
     TextView state,playButton;
@@ -52,7 +53,9 @@ public class MainActivity extends Activity {
         builtIns=films.size();
         if(prefs.contains("online"))try{mergeOnline(new JSONArray(prefs.getString("online","[]")),false);}
         catch(Exception e){toast("附加片单读取失败");}
+        seasons=new SeasonView(this);
         loadLocal();sortLocal();home();
+        try{IndexJob.schedule(this);}catch(RuntimeException ignored){/* Foreground updates still work. */}
     }
     String read(InputStream s)throws IOException{
         try(InputStream in=s;ByteArrayOutputStream b=new ByteArrayOutputStream()){
@@ -354,6 +357,7 @@ public class MainActivity extends Activity {
     }
     void home(){
         playingPage=false;selected=null;page();
+        if(section.equals("追番")){seasons.show();navigation();return;}
         LinearLayout p=scroller();
         LinearLayout bar=box(p,true);
         grow(text(bar,"Aster",28,FG));
@@ -383,11 +387,18 @@ public class MainActivity extends Activity {
             markFilter(chip);gap(filters,6);
         }
         content=box(p,false);
-        LinearLayout nav=box(root,true);pad(nav,12,10);
-        for(String s:new String[]{"发现","本地","收藏","历史"}){
-            grow(action(nav,s,section.equals(s),()->{section=s;query="";filter="全部";home();}));gap(nav,4);
-        }
+        navigation();
         root.setFocusableInTouchMode(true);root.requestFocus();render();
+    }
+    void navigation(){
+        LinearLayout nav=box(root,true);pad(nav,8,10);
+        for(String s:new String[]{"追番","发现","本地","收藏","历史"}){
+            TextView item=action(nav,s,section.equals(s),()->{
+                if(section.equals(s))return;
+                section=s;query="";filter="全部";home();
+                if(section.equals("追番"))seasons.update(false);
+            });pad(item,2,8);grow(item);gap(nav,3);
+        }
     }
     void markFilter(TextView chip){
         boolean on=filter.contentEquals(chip.getText());
@@ -591,16 +602,20 @@ public class MainActivity extends Activity {
         if(video!=null)video.stopPlayback();
         video=null;media=null;ready=false;
     }
-    @Override protected void onResume(){super.onResume();active=true;}
+    @Override protected void onResume(){super.onResume();active=true;seasons.resume();}
     @Override protected void onPause(){
-        active=false;save();if(video!=null&&video.isPlaying())video.pause();super.onPause();
+        active=false;seasons.pause();save();if(video!=null&&video.isPlaying())video.pause();super.onPause();
     }
     @Override protected void onStop(){if(video!=null)release();super.onStop();}
     @Override protected void onRestart(){
         super.onRestart();if(playingPage){setFull(false);watch(selected,false);}
     }
-    @Override protected void onDestroy(){release();main.removeCallbacksAndMessages(null);super.onDestroy();}
+    @Override protected void onDestroy(){seasons.close();release();main.removeCallbacksAndMessages(null);super.onDestroy();}
     void back(){
+        if(!playingPage&&section.equals("追番")){
+            if(!seasons.query.isEmpty()){seasons.query="";home();}else finish();
+            return;
+        }
         if(fullscreen){setFull(false);return;}
         if(playingPage){stopAfter=false;release();home();ScrollView list=scroll;list.post(()->list.scrollTo(0,listOffset));return;}
         if(section.equals("本地")&&seriesFilter!=null){seriesFilter=null;query="";filter="全部";home();return;}
@@ -620,7 +635,7 @@ public class MainActivity extends Activity {
                 try{
                     c=(HttpURLConnection)new URL("https://archive.org/metadata/"+id(f)).openConnection();
                     c.setConnectTimeout(7000);c.setReadTimeout(9000);c.setInstanceFollowRedirects(false);
-                    c.setRequestProperty("User-Agent","Aster/0.2.1 (Android open film catalog)");
+                    c.setRequestProperty("User-Agent","Aster/0.3.0 (Android open film catalog)");
                     if(c.getResponseCode()!=200)continue;
                     JSONObject data=new JSONObject(read(c.getInputStream()));
                     String license=data.getJSONObject("metadata").getString("licenseurl").replace("http:","https:");
