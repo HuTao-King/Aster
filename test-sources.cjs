@@ -57,3 +57,4 @@ const sameAnime=Function(fs.readFileSync('viewer.js','utf8')+';return sameAnime'
 assert(sameAnime('缘之空','缘之空/缘の空'))
 assert(!sameAnime('缘之空','缘之空 第二季'))
 assert(!sameAnime('名侦探柯南','名侦探柯南：剧场版'))
+assert.deepEqual(siteEpisodes('bus','<a href="/p/92-1-42.html">EP. 3</a><a href="/p/92-1-40.html">第2話</a>','92'),[[3,'第 3 集'],[2,'第 2 集']])

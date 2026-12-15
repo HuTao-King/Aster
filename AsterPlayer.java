@@ -49,6 +49,14 @@ public class AsterPlayer extends Activity {
                 String host=u.getHost();
                 return !"https".equals(u.getScheme())||!("player.bilibili.com".equals(host)||"www.youtube.com".equals(host)||"v.qq.com".equals(host)||"player.youku.com".equals(host)||"hhjx.hhplayer.com".equals(host));
             }
+            private void notifyFrame(WebView view,WebResourceRequest request){
+                Uri uri=request.getUrl();
+                if(!"hhjx.hhplayer.com".equals(uri.getHost())||!"/".equals(uri.getPath())||uri.getQuery()==null)return;
+                String arg=JSONObject.quote(uri.toString());
+                view.evaluateJavascript("window.asterFrameFailed&&window.asterFrameFailed("+arg+")",null);
+            }
+            @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){notifyFrame(view,request);}
+            @Override public void onReceivedHttpError(WebView view,WebResourceRequest request,WebResourceResponse response){notifyFrame(view,request);}
             @Override public void onPageFinished(WebView v,String url){rendered=true;}
         });
         worker.execute(()->{

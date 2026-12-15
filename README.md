@@ -4,7 +4,7 @@
 
 个人追番播放器。搜番、选集、换源都在 Aster 里完成。和朋友看同一部开放动画时，房主按下暂停，两边一起停。
 
-**v0.8.3**　[安卓 APK](https://github.com/HuTao-King/Aster/raw/refs/heads/main/Aster.apk)　｜　[iPhone 压缩包](https://github.com/HuTao-King/Aster/raw/refs/heads/main/Aster-iPhone.zip)　｜　[使用与构建指南](GUIDE.md)
+**v0.8.4**　[安卓 APK](https://github.com/HuTao-King/Aster/raw/refs/heads/main/Aster.apk)　｜　[iPhone 压缩包](https://github.com/HuTao-King/Aster/raw/refs/heads/main/Aster-iPhone.zip)　｜　[使用与构建指南](GUIDE.md)
 
 ## 在手机上打开
 
@@ -24,11 +24,11 @@ iPhone 压缩包内含脚本和 Xcode 工程，不含签名 IPA。
 
 ## 樱花动漫与动漫巴士
 
-选一集，点「换源」，再选「樱花动漫」或「动漫巴士」。首次选择时会把片名发给所选网站。匹配同名作品后按集数查找，其他线路在「换源」中横滑选择。只加载可识别的视频地址或独立播放器。匹配失败时留在 Aster 换线。平台播放器仍可能带有片头广告。
+选一集，点「换源」，再选「樱花动漫」或「动漫巴士」。首次选择时会把片名发给所选网站。匹配同名作品后按集数查找，点「换线」切换同站线路，选中状态只标在当前线路上。只加载可识别的视频地址或独立播放器。匹配失败时留在 Aster 换线。平台播放器仍可能带有片头广告。
 
 ## 更新 Aster
 
-0.8.3 新增在线搜索和视频时间跳转。安卓可点「检查更新」，iPhone 请重新导入脚本。
+0.8.4 改进了单线路选择、同名作品合并和加载失败处理。安卓可点「检查更新」，iPhone 请重新导入脚本。
 
 仓库已改名。从 0.7 或更早的版本升级时，需要先覆盖安装一次安卓包，或在 iPhone 上替换一次 Scriptable 脚本。不要卸载旧版。
 
