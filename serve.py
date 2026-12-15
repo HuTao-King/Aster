@@ -2,7 +2,7 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import ipaddress, secrets, subprocess, sys, re
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, unquote, quote
 import json
 
 def address():
@@ -24,15 +24,24 @@ class Handler(BaseHTTPRequestHandler):
         path=self.path[len(prefix):]
         data=page
         if path:
-            if re.fullmatch('api/index/[14]',path):
+            lookup=re.fullmatch(r'api/((?:sakura|bus)(?:Search|Show))/([^/]{1,1700})',path)
+            if lookup:
+                kind,value=lookup[1],unquote(lookup[2])
+                sites={'sakuraSearch':'https://yhdmm.cc/search?search=','busSearch':'https://m.dm84.tv/s----------.html?wd=','sakuraShow':'https://yhdmm.cc/vod/','busShow':'https://m.dm84.tv/v/'}
+                show=kind.endswith('Show')
+                if len(value)>180 or show and not re.fullmatch('[0-9]{1,9}',value):
+                    return self.send_error(400)
+                url=sites[kind]+quote(value,safe='')+('.html' if show else '')
+            elif re.fullmatch('api/index/[14]',path):
                 query='season/index/result?season_type='+path[-1]+'&order=0&sort=0&page=1&pagesize=100&type=1'
             elif re.fullmatch('api/episodes/[1-9][0-9]{0,9}',path):
                 query='view/web/season?season_id='+path.split('/')[-1]
             else:
                 return self.send_error(404)
             try:
-                data=subprocess.check_output(['curl','-q','-fsS','--max-time','15','--max-filesize','12000000','-A','Aster/0.8.0 iOS','https://api.bilibili.com/pgc/'+query])
-                json.loads(data)
+                data=subprocess.check_output(['curl','-q','-fsS','--max-time','15','--max-filesize','12000000','-A','Aster/0.8.1 iOS',url if lookup else 'https://api.bilibili.com/pgc/'+query])
+                if lookup: data=json.dumps(data.decode(),ensure_ascii=False).encode()
+                else: json.loads(data)
             except (ValueError,subprocess.SubprocessError):
                 return self.send_error(502)
         self.send_response(200)

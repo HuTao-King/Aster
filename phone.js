@@ -4,6 +4,16 @@ const page = /*BUNDLE*/""
 view.shouldAllowRequest = req => /^(https:|data:|blob:|about:blank)/i.test(req.url)
 await view.loadHTML(page, 'https://aster.localhost/')
 async function requestData(kind,id) {
+  if(/^(sakura|bus)(Search|Show)$/.test(kind)){
+    if(!id||id.length>180||kind.endsWith('Show')&&!/^\d{1,9}$/.test(id))throw Error()
+    const paths={sakuraSearch:'https://yhdmm.cc/search?search=',busSearch:'https://m.dm84.tv/s----------.html?wd=',sakuraShow:'https://yhdmm.cc/vod/',busShow:'https://m.dm84.tv/v/'}
+    const lookup=new Request(paths[kind]+encodeURIComponent(id)+(kind.endsWith('Show')?'.html':''))
+    lookup.timeoutInterval=10
+    lookup.onRedirect=()=>null
+    const html=await lookup.loadString()
+    if(lookup.response.statusCode!==200||html.length>4000000)throw Error()
+    return html
+  }
   let query
   if (kind==='index' && (id==='1'||id==='4'))
     query='season/index/result?season_type='+id+'&order=0&sort=0&page=1&pagesize=100&type=1'
@@ -12,7 +22,7 @@ async function requestData(kind,id) {
   else throw Error('Unsupported lookup')
   const req = new Request('https://api.bilibili.com/pgc/'+query)
   req.timeoutInterval=12
-  req.headers={'User-Agent':'Aster/0.8.0 iPhone'}
+  req.headers={'User-Agent':'Aster/0.8.1 iPhone'}
   const data=await req.loadJSON()
   if (data.code!==0)throw Error('Unavailable')
   return data

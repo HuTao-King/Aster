@@ -27,6 +27,19 @@ public class AsterPlayer extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient(){
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest req){
+                Uri u=req.getUrl();
+                if(!"https".equals(u.getScheme())||!"app.hutaoking.mellow".equals(u.getAuthority())||!u.getPath().startsWith("/api/"))return null;
+                List<String> parts=u.getPathSegments();
+                try{
+                    if(req.isForMainFrame()||!"GET".equals(req.getMethod())||parts.size()!=3)throw new java.io.IOException();
+                    String uri=SourceLinks.directory(parts.get(1),parts.get(2));
+                    byte[] json=JSONObject.quote(SourceLinks.readPage(uri)).getBytes("UTF-8");
+                    return new WebResourceResponse("application/json","utf-8",200,"OK",Collections.singletonMap("X-Content-Type-Options","nosniff"),new java.io.ByteArrayInputStream(json));
+                }catch(Exception ex){
+                    return new WebResourceResponse("text/plain","utf-8",502,"Unavailable",null,null);
+                }
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest req){
                 Uri u=req.getUrl();
                 if(req.isForMainFrame()){
@@ -34,7 +47,7 @@ public class AsterPlayer extends Activity {
                     return true;
                 }
                 String host=u.getHost();
-                return !"https".equals(u.getScheme())||!("player.bilibili.com".equals(host)||"www.youtube.com".equals(host)||"v.qq.com".equals(host)||"m.v.qq.com".equals(host)||"m.iqiyi.com".equals(host)||"www.iqiyi.com".equals(host)||"player.youku.com".equals(host));
+                return !"https".equals(u.getScheme())||!("player.bilibili.com".equals(host)||"www.youtube.com".equals(host)||"v.qq.com".equals(host)||"m.v.qq.com".equals(host)||"m.iqiyi.com".equals(host)||"www.iqiyi.com".equals(host)||"player.youku.com".equals(host)||"yhdmm.cc".equals(host)||"m.dm84.tv".equals(host)||"hhjx.hhplayer.com".equals(host)||"www.shankubf.com".equals(host));
             }
             @Override public void onPageFinished(WebView v,String url){rendered=true;}
         });

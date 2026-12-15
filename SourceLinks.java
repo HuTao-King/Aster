@@ -39,6 +39,16 @@ final class SourceLinks {
         while(links.find())if(number(links.group(2)).equals(number(episode)))return BUS+links.group(1);
         return null;
     }
+    static String directory(String kind,String value)throws IOException{
+        if(value.isEmpty()||value.length()>180)throw new IOException();
+        if("sakuraSearch".equals(kind))return "https://yhdmm.cc/search?search="+encode(value);
+        if("busSearch".equals(kind))return search(value);
+        if(value.matches("[0-9]{1,9}")){
+            if("sakuraShow".equals(kind))return "https://yhdmm.cc/vod/"+value+".html";
+            if("busShow".equals(kind))return BUS+"/v/"+value+".html";
+        }
+        throw new IOException();
+    }
     static String readPage(String url)throws IOException{
         HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
         try{
@@ -47,7 +57,7 @@ final class SourceLinks {
             try(InputStream in=c.getInputStream();ByteArrayOutputStream bytes=new ByteArrayOutputStream()){
                 byte[] buf=new byte[8192];int n;
                 while((n=in.read(buf))!=-1){
-                    if(n+bytes.size()>2000000)throw new IOException();
+                    if(n+bytes.size()>4000000)throw new IOException();
                     bytes.write(buf,0,n);
                 }
                 return new String(bytes.toByteArray(),StandardCharsets.UTF_8);

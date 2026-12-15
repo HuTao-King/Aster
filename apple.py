@@ -25,7 +25,7 @@ def git(name):
     return hashlib.sha1(b'blob '+str(len(data)).encode()+bytes(1)+data).hexdigest()
 def shell(phone=False):
     names=['mobile.html','viewer.js','together.js','sources.tsv','mirrors.json','catalog.json','bangumi.gz']
-    base=dict(version='0.8.0',phone=phone,hash={n:git(n) for n in names},library=lib,template=(root/'mobile.html').read_text(),viewer=(root/'viewer.js').read_text(),together=(root/'together.js').read_text(),bridge=(root/'phone-bridge.js').read_text() if phone else '')
+    base=dict(version='0.8.1',phone=phone,hash={n:git(n) for n in names},library=lib,template=(root/'mobile.html').read_text(),viewer=(root/'viewer.js').read_text(),together=(root/'together.js').read_text(),bridge=(root/'phone-bridge.js').read_text() if phone else '')
     data=json.dumps(base,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
     loader=(root/'updater.js').read_text()
     return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Aster</title></head><body><script>'+loader+'\nbootAster('+data+')</script></body></html>'
@@ -35,7 +35,7 @@ for f in ['Aster.swift','serve.py']: shutil.copyfile(root/f,dest/f)
 launcher=dest/'启动 Aster.command'
 launcher.write_text('#!/bin/bash\ncd "$(dirname "$0")"\nexec python3 serve.py\n')
 launcher.chmod(0o755)
-(dest/'使用说明.txt').write_text("""Aster 0.8.0
+(dest/'使用说明.txt').write_text("""Aster 0.8.1
 
 iPhone 直接用 Safari 打开 https://aster-anime-hk-51.jiabin-qian.chatgpt.site ，使用站点所属账号登录。点分享，添加到主屏幕，作为网页 App 打开。
 若站点被拦截，在 iPhone 上安装 Scriptable。在「文件」中解压，分享 Aster.scriptable 给 Scriptable 并导入。若分享菜单未显示，可把 Aster.js 存入 iCloud 云盘的 Scriptable 文件夹。点 Aster 运行。不要重复导入。两种手机方式都需要联网看视频。
@@ -71,7 +71,7 @@ page=file('index.html','text.html')
 app=make('PBXFileReference',explicitFileType='wrapper.application',path='Aster.app',sourceTree='BUILT_PRODUCTS_DIR')
 products=make('PBXGroup',children=group(app),name='Products',sourceTree='"<group>"')
 main=make('PBXGroup',children=group(swift,page,products),sourceTree='"<group>"')
-opts='CODE_SIGN_STYLE = Automatic; PRODUCT_BUNDLE_IDENTIFIER = app.hutaoking.aster; PRODUCT_NAME = "$(TARGET_NAME)"; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; TARGETED_DEVICE_FAMILY = "1,2"; CURRENT_PROJECT_VERSION = 11; MARKETING_VERSION = 0.8.0;'
+opts='CODE_SIGN_STYLE = Automatic; PRODUCT_BUNDLE_IDENTIFIER = app.hutaoking.aster; PRODUCT_NAME = "$(TARGET_NAME)"; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; TARGETED_DEVICE_FAMILY = "1,2"; CURRENT_PROJECT_VERSION = 11; MARKETING_VERSION = 0.8.1;'
 target=make('PBXNativeTarget',buildConfigurationList=settings(opts),buildPhases=group(phase('Sources',swift),phase('Frameworks'),phase('Resources',page)),buildRules='()',dependencies='()',name='Aster',productName='Aster',productReference=app,productType='"com.apple.product-type.application"')
 project=make('PBXProject',buildConfigurationList=settings('SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SWIFT_VERSION = 5.0; CLANG_ENABLE_MODULES = YES;'),compatibilityVersion='"Xcode 14.0"',developmentRegion='en',knownRegions='(en, Base)',mainGroup=main,productRefGroup=products,projectDirPath='""',projectRoot='""',targets=group(target))
 (proj/'project.pbxproj').write_text('// !$*UTF8*$!\n{ archiveVersion = 1; classes = {}; objectVersion = 56; objects = {\n'+'\n'.join(objects)+'\n}; rootObject = '+project+'; }\n')

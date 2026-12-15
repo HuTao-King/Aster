@@ -67,7 +67,7 @@ function button(root,title,fn,cls=''){
 async function api(kind,id){
  const bridge=window.webkit?.messageHandlers?.aster
  if(bridge)return JSON.parse(await bridge.postMessage({kind,id:String(id)}))
- const r=await fetch('./api/'+kind+'/'+id,{cache:'no-store'})
+ const r=await fetch('./api/'+kind+'/'+encodeURIComponent(id),{cache:'no-store'})
  if(!r.ok)throw Error()
  return r.json()
 }

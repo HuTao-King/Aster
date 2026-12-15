@@ -4,7 +4,7 @@
 
 个人追番播放器。搜番、选集、换源都在 Aster 里完成。和朋友看同一部开放动画时，房主按下暂停，两边一起停。
 
-**v0.8.0**　[安卓 APK](https://github.com/HuTao-King/Aster/raw/refs/heads/main/Aster.apk)　｜　[iPhone 压缩包](https://github.com/HuTao-King/Aster/raw/refs/heads/main/Aster-iPhone.zip)　｜　[使用与构建指南](GUIDE.md)
+**v0.8.1**　[安卓 APK](https://github.com/HuTao-King/Aster/raw/refs/heads/main/Aster.apk)　｜　[iPhone 压缩包](https://github.com/HuTao-King/Aster/raw/refs/heads/main/Aster-iPhone.zip)　｜　[使用与构建指南](GUIDE.md)
 
 ## 在手机上打开
 
@@ -15,6 +15,10 @@
 | Safari | 站点所有者可将 [网页版](https://aster-anime-hk-51.jiabin-qian.chatgpt.site) 添加到主屏幕。若网络拦截该地址，请用上面的脚本版。 |
 
 iPhone 压缩包内含脚本和 Xcode 工程，不含签名 IPA。
+
+## 樱花动漫与动漫巴士
+
+选一集，点「换源」，再选「樱花动漫」或「动漫巴士」。首次选择时会把片名发给所选网站。匹配同名作品后按集数查找，其他线路在「换源」中横滑选择。没有精确匹配时显示该站的选集或搜索页。第三方页面可能含广告，无法加载时可切回原平台。
 
 ## 更新 Aster
 

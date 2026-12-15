@@ -1,3 +1,48 @@
+// Only read links from the site. Never attach third-party markup to the app.
+const asterDirectories={
+ sakura:{name:'樱花动漫',origin:'https://yhdmm.cc',search:'/search?search=',show:'/vod/',play:'/play/',seeds:{'名侦探柯南':'1280','吞噬星空':'1815'}},
+ bus:{name:'动漫巴士',origin:'https://m.dm84.tv',search:'/s----------.html?wd=',show:'/v/',play:'/p/',seeds:{'名侦探柯南':'91','吞噬星空':'35'}}
+}
+function directoryLinks(site,html,title,id,number){
+ const found=new Set()
+ const normal=s=>s.replace(/&amp;/g,'&').replace(/\s/g,'').toLowerCase()
+ const anchors=/<a\s+([^>]{1,2400})>\s*([^<]{0,180})/gi
+ for(const [,attrs,text] of html.matchAll(anchors)){
+  const href=attrs.match(/(?:^|\s)href=["']([^"']+)["']/i)?.[1]
+  if(!href)continue
+  const path=href.startsWith(site.origin+'/')?href.slice(site.origin.length):href
+  if(!id){
+   if(!path.startsWith(site.show))continue
+   const key=path.slice(site.show.length).match(/^(\d{1,9})\.html$/)?.[1]
+   const label=attrs.match(/(?:^|\s)title=["']([^"']+)["']/i)?.[1]||text
+   if(key&&normal(label)===normal(title))found.add(key)
+  }else if(path.startsWith(site.play+id+'-')&&/^\d{1,4}-\d{1,6}\.html$/.test(path.slice((site.play+id+'-').length))){
+   const n=text.trim().match(/^(?:第\s*)?(\d{1,5})\s*[集话]?$/)?.[1]
+   if(n&&Number(n)===number)found.add(site.origin+path)
+  }
+ }
+ return [...found]
+}
+async function directoryTarget(key,title,episode,label,read,cache){
+ const site=asterDirectories[key]
+ const search={url:site.origin+site.search+encodeURIComponent(title),suffix:'搜片'}
+ const n=episode?Number(label.match(/^第\s*(\d{1,5})\s*[集话]/)?.[1]):1
+ let id=cache.id||Object.prototype.hasOwnProperty.call(site.seeds,title)&&site.seeds[title]
+ if(!id){
+  const hits=directoryLinks(site,await read(key+'Search',title),title)
+  if(hits.length!==1)return search
+  id=hits[0]
+ }
+ cache.id=id
+ const show={url:site.origin+site.show+id+'.html',suffix:'选集'}
+ if(!n)return show
+ try{
+  if(!cache.html)cache.html=await read(key+'Show',id)
+  const urls=directoryLinks(site,cache.html,title,id,n)
+  if(urls.length)return {url:urls[0],suffix:'第 '+n+' 集',urls}
+ }catch{}
+ return show
+}
 // Keep direct players, exact official show pages and title searches distinct.
 function asterOptions(title,series,episode,choices){
  const base='https://player.bilibili.com/player.html?seasonId='+Number(series)
@@ -19,6 +64,9 @@ function asterOptions(title,series,episode,choices){
    if(u.hostname==='v.qq.com'&&/^\/detail\/\w\/[\w-]+\.html$/.test(path))add({name:'腾讯视频选集',page:true,url:'https://v.qq.com/x/cover/'+path.split('/').pop()})
    if(u.hostname==='www.iqiyi.com'&&/^\/[av]_[\w-]+\.html$/.test(path))add({name:'爱奇艺选集',page:true,url:'https://m.iqiyi.com'+path})
   }catch{}
+ }
+ for(const [key,site] of Object.entries(asterDirectories)){
+  add({name:site.name,directory:key,page:true,url:site.origin+site.search+encodeURIComponent(title)})
  }
  const q=encodeURIComponent(title.replace(/[（(][^()（）]*[)）]/g,'').trim()||title)
  add({name:'爱奇艺搜片',page:true,search:true,url:'https://m.iqiyi.com/search.html?key='+q})
@@ -97,22 +145,51 @@ function mountPlayer(host, title, series, episode, label, choices, episodes, clo
   function exit(){stopParty();destroy();host.replaceChildren();close()}
   find('header button').onclick=exit
   find('header strong').textContent=title
-  function select(index){
+  const directories={sakura:{},bus:{}}
+  let activeDirectory=null,activeLine=0
+  async function select(index,line=0){
     destroy()
     const token=version
-    const entry=choices[index]
+    let entry=choices[index]
     selected=index
+    nav.querySelectorAll(".route").forEach(b=>b.remove())
     for(const [i,b] of [...nav.children].entries())b.classList.toggle('active',i===index&&!choices[index]?.direct)
     if(!entry){state.textContent='暂无内嵌源';nav.hidden=false;return}
     panel.classList.toggle('site',!!entry.page)
     state.textContent=entry.name
-    if(!film&&!entry.search&&!entry.custom)try{localStorage.setItem('preferred-'+series,entry.name)}catch{}
+    if(!film&&!entry.search&&!entry.custom&&!entry.directory)try{localStorage.setItem('preferred-'+series,entry.name)}catch{}
     nav.hidden=true
     const fail=()=>{if(token===version){
       clearTimeout(timeout)
       if(film&&index<choices.length-1){select(index+1);return}
       state.textContent='加载失败';nav.hidden=false
     }}
+    activeDirectory=entry.directory;activeLine=line
+    if(entry.directory){
+      state.textContent='正在匹配'+entry.name
+      const read=async(kind,id)=>{
+        if(typeof api==='function')return api(kind,id)
+        const r=await fetch('/api/'+kind+'/'+encodeURIComponent(id))
+        if(!r.ok)throw Error()
+        return r.json()
+      }
+      let result
+      try{result=await directoryTarget(entry.directory,title,episode,label,read,directories[entry.directory])}
+      catch{result={url:entry.url,suffix:'搜片'}}
+      if(token!==version)return
+      if(!result.urls?.[line])line=activeLine=0
+      state.textContent=entry.name+' '+result.suffix
+      entry={...entry,url:result.urls?.[line]||result.url}
+      if(result.urls?.length>1){
+        const group=document.createElement('div');group.className='route'
+        group.style.cssText='display:flex;gap:6px;flex-basis:100%;overflow:auto'
+        result.urls.forEach((url,i)=>{
+          const b=document.createElement('button');b.textContent=entry.name+' '+(i+1)
+          b.classList.toggle('active',line===i);b.onclick=()=>select(index,i);group.append(b)
+        })
+        nav.insertBefore(group,nav.querySelector("p"))
+      }
+    }
     timeout=setTimeout(()=>{if(token===version&&!stage.querySelector('video,iframe')?.dataset.loaded){state.textContent='可换源重试';nav.hidden=false}},11000)
     if(film||entry.direct){
       const video=document.createElement('video');track=video
@@ -173,11 +250,12 @@ function mountPlayer(host, title, series, episode, label, choices, episodes, clo
       const wanted=initial.find(x=>x.preferred)?.preferred||(!Number(episode)&&localStorage.getItem('preferred-'+series))
       preferred=Math.max(0,choices.findIndex(x=>x.name===wanted))
     }catch{}
-    select(preferred)
+    if(activeDirectory)preferred=Math.max(0,choices.findIndex(x=>x.directory===activeDirectory))
+    select(preferred,activeDirectory?activeLine:0)
     if(!film&&!Number(episode)&&!choices[preferred]?.page)nav.hidden=false
   }
   change.onclick=()=>{nav.hidden=!nav.hidden}
-  retry.onclick=()=>select(selected)
+  retry.onclick=()=>select(selected,activeLine)
   expand.onclick=()=>{expand.textContent=panel.classList.toggle('big')?'还原':'全屏'}
   window.asterBack=()=>{if(!nav.hidden)nav.hidden=true;else if(panel.classList.contains('big'))expand.click();else exit()}
   if(matchMedia('(orientation: landscape) and (max-height: 600px)').matches&&!(window.asterStart>=0))expand.click()
