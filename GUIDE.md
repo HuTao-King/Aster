@@ -16,6 +16,28 @@
 - 退出后对方可能要等约 15 秒才能看到人数变化。房主退出后重新建房会生成新码。
 - 房间码是临时共享凭据。控制消息使用 AES-GCM 加密，经 [EMQX 公共服务](https://www.emqx.com/en/mqtt/public-mqtt5-broker) 转发。服务能看到网络地址、随机主题和消息时间。知道房间码的人可以加入或发送指令。请只私下分享。没有房间账号或视频转发服务。
 
+## 发布更新
+
+客户端只读取 HuTao-King/mellow-anime 的 main 分支。仓库须能匿名读取。前台启动或恢复时自动检查，成功后 15 分钟内不重复检查。Android 与 iPhone 的「检查更新」可立即重查。更新过程不上传观看记录。无需在手机上配置 GitHub 令牌。
+
+1. 只改资源时，把相关文件一起提交到 main。客户端按 Git 文件标识下载有变化的文件。README 等文档的变更不会触发资源下载。
+2. 安卓、Scriptable 和网页版共同检查 viewer.js、together.js、catalog.json、mirrors.json、sources.tsv、bangumi.gz。Scriptable 和网页也检查 mobile.html。保持文件名、数据结构与播放器入口兼容。更新播放器时测试新旧壳。只有可信维护者可以写入 main，因为播放器脚本会在应用的网页环境执行。
+3. 修改 Android 原生代码时，先保留上一版 Aster.apk 在源码根目录。递增 AndroidManifest.xml 里的 versionCode 和 versionName，使用原签名执行 bash build.sh。脚本从上一版生成 Aster.delta 和 updates.json，更新源码目录的 Aster.apk。将三个产物和变更一起提交。不要把签名目录上传。只提交 Java 源码不会得到可安装的新版。
+4. 必须从上一个已发布的安装包生成差量。若重复构建，先恢复该版本作为差量基线。手机检查旧包哈希、补丁哈希、还原包哈希、包名、版本和签名，再调用安卓系统安装器。确认覆盖安装，勿卸载。跨版本无法匹配时，可选完整包。
+5. 修改 phone.js、phone-bridge.js、updater.js 或 Swift 原生部分，需要运行 python3 apple.py 并重新导入脚本或更新对应客户端。网页版壳或服务端改动需要重新部署。原生客户端本身不能通过网页脚本替换。网页数据清除、系统回收缓存或重装可能需要重新获取资源。
+
+### 更新验证
+
+使用 Node 24。在源码目录运行 python3 apple.py 和 node test-updater.cjs。测试使用本地模拟仓库，覆盖无变更、单文件、重复检查、损坏、脚本语法错误、回退和目录更新。
+
+差量验证需要在构建前将上一版 APK 另存为源码目录外的 previous.apk。使用 JDK 21 运行以下命令。
+
+```sh
+classes=$(mktemp -d)
+javac -d "$classes" Delta.java DeltaTest.java
+java -cp "$classes" app.hutaoking.mellow.DeltaTest ../previous.apk Aster.delta Aster.apk
+```
+
 ## 数据和构建
 
 运行 python3 apple.py 生成 iPhone 压缩包和 Scriptable 文件。原生工程需要 Xcode、签名与 iOS 16 以上设备。仅在独立的 Sites 工程已放在上级目录的 aster-web 时运行 python3 site-build.py。

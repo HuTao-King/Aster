@@ -4,7 +4,7 @@
 
 个人追番播放器。搜番、选集、换源都在 Aster 里完成。和朋友看同一部开放动画时，房主按下暂停，两边一起停。
 
-**v0.6.0**　[安卓 APK](https://github.com/HuTao-King/mellow-anime/raw/refs/heads/main/Aster.apk)　｜　[iPhone 压缩包](https://github.com/HuTao-King/mellow-anime/raw/refs/heads/main/Aster-iPhone.zip)　｜　[使用与构建指南](GUIDE.md)
+**v0.7.0**　[安卓 APK](https://github.com/HuTao-King/mellow-anime/raw/refs/heads/main/Aster.apk)　｜　[iPhone 压缩包](https://github.com/HuTao-King/mellow-anime/raw/refs/heads/main/Aster-iPhone.zip)　｜　[使用与构建指南](GUIDE.md)
 
 ## 在手机上打开
 
@@ -14,7 +14,18 @@
 | iPhone | 安装免费的 [Scriptable](https://apps.apple.com/cn/app/scriptable/id1405459188)，将 [Aster.scriptable](https://github.com/HuTao-King/mellow-anime/raw/refs/heads/main/Aster.scriptable) 分享给它并导入。打开后点 Aster。无需 Mac。 |
 | Safari | 站点所有者可将 [网页版](https://aster-anime-hk-51.jiabin-qian.chatgpt.site) 添加到主屏幕。若网络拦截该地址，请用上面的脚本版。 |
 
-仓库为私有。下载需要登录有权限的 GitHub 账号。iPhone 压缩包内含脚本和 Xcode 工程，不含签名 IPA。
+iPhone 压缩包内含脚本和 Xcode 工程，不含签名 IPA。
+
+## 更新 Aster
+
+从 0.6 或更早的版本升级时，需要先覆盖安装一次安卓包，或在 iPhone 上替换一次 Scriptable 脚本。不要卸载旧版。
+
+- 打开应用会检查 GitHub 的 main 分支。首页的「检查更新」可手动检查。「刷新」只更新追番目录。
+- 播放器、一起看、片库和线路按文件更新。iPhone 和网页版还会更新首页。新文件在下次打开时生效，正在看的视频不会中断。
+- 安卓原生功能更新会提示安装。优先使用差量包。跨版本或差量不可用时，下载完整包前会先询问。
+- 更新需要能访问公开的 GitHub 仓库。网络异常时仍使用已保存的版本。
+
+[更新范围与发布步骤](GUIDE.md#发布更新)
 
 ## 第一次一起看
 

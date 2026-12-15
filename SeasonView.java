@@ -77,6 +77,7 @@ ui.post(()->{if(shown()&&visible.isEmpty())render();});}
         LinearLayout header=a.box(top,true);
         a.grow(a.text(header,"Aster",27,FG));
         
+        a.action(header,"检查更新",false,()->Updates.check(a,true));a.gap(header,6);
         refresh=a.action(header,busy?"更新中":"刷新",false,()->update(true));
         a.gap(top,10);
         EditText input=new EditText(a);input.setSingleLine(true);input.setText(query);input.setHint("搜番名或关键词");input.setHintTextColor(SUB);
@@ -226,7 +227,7 @@ ui.post(()->{if(shown()&&visible.isEmpty())render();});}
     }
     volatile Map<Long,LinkedHashMap<String,String>> links;
     synchronized Map<String,String> alternatives(long season,long media)throws IOException{
-        if(links==null)links=SourceLinks.load(a.getAssets().open("sources.tsv"));
+        if(links==null)links=SourceLinks.load(Updates.asset(a,"sources.tsv"));
         Map<String,String> matched=links.get(media>0?media:-season);
         return matched==null?Collections.emptyMap():matched;
     }

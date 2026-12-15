@@ -42,8 +42,8 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
         try{
-            mirrors=new JSONObject(read(getAssets().open("mirrors.json")));
-            JSONArray a=new JSONArray(read(getAssets().open("catalog.json")));
+            mirrors=new JSONObject(read(Updates.asset(this,"mirrors.json")));
+            JSONArray a=new JSONArray(read(Updates.asset(this,"catalog.json")));
             for(int i=0;i<a.length();i++){
                 JSONObject f=a.getJSONObject(i);
                 films.add(f);
@@ -630,7 +630,7 @@ public class MainActivity extends Activity {
         if(video!=null)video.stopPlayback();
         video=null;media=null;ready=false;
     }
-    @Override protected void onResume(){super.onResume();active=true;seasons.resume();}
+    @Override protected void onResume(){super.onResume();active=true;seasons.resume();Updates.check(this,false);}
     @Override protected void onPause(){
         active=false;seasons.pause();save();if(video!=null&&video.isPlaying())video.pause();super.onPause();
     }

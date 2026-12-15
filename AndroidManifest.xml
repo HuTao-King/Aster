@@ -1,9 +1,11 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.hutaoking.mellow" android:versionCode="9" android:versionName="0.6.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.hutaoking.mellow" android:versionCode="10" android:versionName="0.7.0">
  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
  <uses-permission android:name="android.permission.INTERNET"/>
  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+ <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
  <application android:label="Aster" android:icon="@drawable/icon" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar" android:enableOnBackInvokedCallback="false">
+ <provider android:name=".ApkProvider" android:authorities="app.hutaoking.mellow.updates" android:exported="false" android:grantUriPermissions="true"/>
  <service android:name=".IndexJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true"/>
  <activity android:name=".AsterPlayer" android:exported="false" android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden"/>
  <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden" android:windowSoftInputMode="adjustResize">

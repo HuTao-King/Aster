@@ -71,8 +71,14 @@ final class Series {
     static AtomicFile file(Context c){return new AtomicFile(new File(c.getFilesDir(),"bili-v3.gz"));}
     static synchronized Snapshot load(Context c)throws Exception{
         if(current==null){
-            try{current=decode(file(c).openRead());}
-            catch(Exception e){current=decode(c.getAssets().open("bangumi.gz"));}
+            try{
+                current=decode(file(c).openRead());
+                if(Updates.prefs(c).contains("bangumi.gz")){
+                    Snapshot fresh=decode(Updates.asset(c,"bangumi.gz"));
+                    if(fresh.time>current.time)current=fresh;
+                }
+            }
+            catch(Exception e){current=decode(Updates.asset(c,"bangumi.gz"));}
         }
         return current;
     }

@@ -10,8 +10,11 @@ export default {
   if(path==='/manifest.webmanifest')return serve('application/manifest+json',JSON.stringify(manifest),600)
   if(path==='/icon.png'||path==='/apple-touch-icon.png'||path==='/favicon.ico')return serve('image/png',bytes(icon),86400)
   if(path==='/'||path==='/index.html'){
+   const etag='"'+revision+'"'
+   if(request.headers.get('If-None-Match')===etag)return new Response(null,{status:304,headers:{ETag:etag,'Cache-Control':'private, max-age=120'}})
    const html=new Response(bytes(page)).body.pipeThrough(new DecompressionStream('gzip'))
-   return serve('text/html; charset=utf-8',html,120)
+   const response=serve('text/html; charset=utf-8',html,120)
+   response.headers.set('ETag',etag);return response
   }
   let endpoint
   if(/^\/api\/index\/[14]$/.test(path))endpoint='season/index/result?season_type='+path.slice(-1)+'&order=0&sort=0&page=1&pagesize=100&type=1'
@@ -20,7 +23,7 @@ export default {
   try{
    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000)
    try{
-    const r=await fetch('https://api.bilibili.com/pgc/'+endpoint,{redirect:'error',headers:{Accept:'application/json','User-Agent':'Aster/0.6.0'},signal:ctrl.signal})
+    const r=await fetch('https://api.bilibili.com/pgc/'+endpoint,{redirect:'error',headers:{Accept:'application/json','User-Agent':'Aster/0.7.0'},signal:ctrl.signal})
     if(!r.ok)throw Error()
     const payload=await r.json()
     if(payload.code!==0)throw Error()

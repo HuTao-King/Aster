@@ -1,0 +1,9 @@
+{
+  "code": 10,
+  "name": "0.7.0",
+  "sha256": "00f0ca85a80906c02d163dc6dedd30e990d92908dd4570aee62e37183f314658",
+  "size": 947049,
+  "base": "22692ffad3b9fd0d48fa4e2f6b91a7ba74c63de75d7f02a1c48a4673747ee36d",
+  "delta": "0931d13f8e25d3456aca68de0323a03a4145e5668b270819b979317434c8c1f6",
+  "bytes": 66244
+}

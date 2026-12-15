@@ -40,7 +40,7 @@ public class AsterPlayer extends Activity {
         });
         worker.execute(()->{
             try{
-                String script=Series.read(getAssets().open("together.js"),200000)+"\n"+Series.read(getAssets().open("viewer.js"),200000);
+                String script=Series.read(Updates.asset(this,"together.js"),200000)+"\n"+Series.read(Updates.asset(this,"viewer.js"),200000);
                 String payload=getIntent().getStringExtra("data");
                 if(payload==null)throw new JSONException("missing");
                 String text=android.util.Base64.encodeToString(payload.getBytes("UTF-8"),android.util.Base64.NO_WRAP);
