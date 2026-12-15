@@ -47,3 +47,13 @@ async function playerTests(){
  console.log('Player isolation passed')
 }
 playerTests().catch(err=>{console.error(err);process.exitCode=1})
+const {siteResults,siteEpisodes,animeKey}=Function(fs.readFileSync('viewer.js','utf8')+';return {siteResults,siteEpisodes,animeKey}')()
+assert.equal(animeKey('名侦探 柯南！'),animeKey('名侦探柯南'))
+const hits=siteResults('sakura','<a href="/vod/1.html">番剧第二季</a><a href="/vod/2.html" title="番剧">海报</a><a href="/vod/2.html">番剧</a><a href="https://bad.example/vod/8.html">番剧</a><a href="/vod/3.html">推荐</a>','番剧')
+assert.deepEqual(hits.map(r=>r.id),['2','1'])
+assert.deepEqual(siteEpisodes('bus','<a href="/p/7-1-1.html">1</a><a href="/p/7-2-1.html">1</a><a href="/p/7-1-3.html">第 3 话</a><a href="/p/77-1-4.html">4</a>','7'),[[3,'第 3 集'],[1,'第 1 集']])
+console.log('Online search and episode checks passed')
+const sameAnime=Function(fs.readFileSync('viewer.js','utf8')+';return sameAnime')()
+assert(sameAnime('缘之空','缘之空/缘の空'))
+assert(!sameAnime('缘之空','缘之空 第二季'))
+assert(!sameAnime('名侦探柯南','名侦探柯南：剧场版'))

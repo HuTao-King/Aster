@@ -33,6 +33,13 @@ final class SeasonView {
     LinearLayout feature;
     volatile Set<Long> multiple;
     String query="";
+    final List<JSONObject> extra=new ArrayList<>();
+    void openSearch(String text,JSONObject item){
+        JSONArray options=new JSONArray();
+        if(item!=null)options.put(item);
+        String payload=new JSONArray().put(text).put(-1).put(0).put("").put(options).put(new JSONArray()).toString();
+        a.startActivity(new Intent(a,AsterPlayer.class).putExtra("data",payload));
+    }
     ListView list;
     TextView status,refresh;
     BaseAdapter adapter;
@@ -77,6 +84,10 @@ ui.post(()->{if(shown()&&visible.isEmpty())render();});}
         });
     }
     void show(){
+        if(extra.isEmpty())try{
+            JSONArray rows=new JSONArray(a.read(a.getAssets().open("directory-index.json")));
+            for(int n=0;n<rows.length();n++)extra.add(rows.getJSONObject(n));
+        }catch(Exception ignored){}
         LinearLayout top=a.box(a.root,false);a.pad(top,16,8);
         LinearLayout header=a.box(top,true);
         ImageView icon=new ImageView(a);icon.setImageDrawable(a.getApplicationInfo().loadIcon(a.getPackageManager()));
@@ -87,7 +98,19 @@ ui.post(()->{if(shown()&&visible.isEmpty())render();});}
         refresh=a.action(header,busy?"更新中":"刷新",false,()->update(true));a.pad(refresh,8,6);
         a.gap(top,10);
         EditText input=new EditText(a);input.setSingleLine(true);input.setText(query);input.setHint("搜番名或关键词");input.setHintTextColor(SUB);
-        input.setTextSize(15);input.setTextColor(FG);a.pad(input,14,10);a.bg(input,PANEL,16);top.addView(input,W,H);
+        input.setTextSize(15);input.setTextColor(FG);a.pad(input,14,10);a.bg(input,PANEL,16);LinearLayout searchRow=a.box(top,true);searchRow.addView(input);a.grow(input);a.gap(searchRow,8);
+        Runnable search=()->{
+            String text=input.getText().toString().trim();
+            if(text.isEmpty()){a.toast("请输入番名");return;}
+            if(text.length()>180){a.toast("番名过长");return;}
+            openSearch(text,null);
+        };
+        a.action(searchRow,"在线搜",true,search);
+        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        input.setOnEditorActionListener((v,action,event)->{
+            if(action!=android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH)return false;
+            search.run();return true;
+        });
         a.gap(top,8);
         LinearLayout filters=a.box(top,true);
         String[] labels={"首页","番剧","国创","在追","多源"};
@@ -132,21 +155,35 @@ ui.post(()->{if(shown()&&visible.isEmpty())render();});}
         Series.Snapshot snap=Series.current;
         if(snap==null){if(Series.error)status.setText("目录读取失败，请刷新");return;}
         visible.clear();
-        String q=query.trim().toLowerCase(Locale.ROOT);
+        String q=Series.searchKey(query);
         Set<Long> seen=new HashSet<>();
         for(int type:new int[]{1,4}){
             if(tab<2&&q.isEmpty()&&type!=(tab==0?1:4))continue;
             for(Series.Entry e:snap.group(type)){
-                if(tab==2&&!following(e))continue;
-                if(tab==4&&(multiple==null||!multiple.contains(e.id)))continue;
+                if(q.isEmpty()&&tab==2&&!following(e))continue;
+                if(q.isEmpty()&&tab==4&&(multiple==null||!multiple.contains(e.id)))continue;
                 if(e.key.contains(q)&&seen.add(e.id))visible.add(e);
             }
         }
-        if(tab==2)Collections.sort(visible,(x,y)->Boolean.compare(unread(y),unread(x)));
+        if(q.isEmpty()&&tab==2)Collections.sort(visible,(x,y)->Boolean.compare(unread(y),unread(x)));
         String when=new java.text.SimpleDateFormat("MM-dd HH:mm",Locale.ROOT).format(new Date(snap.time));
-        String count=visible.isEmpty()?(tab==2&&q.isEmpty()?"点开番剧即可追番":"没有匹配的番剧"):visible.size()+" 条";
+        String count=visible.isEmpty()?(tab==2&&q.isEmpty()?"点开番剧即可追番":q.isEmpty()?"没有匹配的番剧":"本地未找到，试试在线搜"):visible.size()+" 条";
         status.setText((Series.error?"同步失败，显示缓存  ":!q.isEmpty()&&tab!=2? "番剧与国创  ":"")+count+"   /   "+when);
         feature.removeAllViews();
+        if(!q.isEmpty()){
+            int countExtra=0;
+            for(JSONObject item:extra){
+                String name=item.optString("name");
+                boolean match=Series.searchKey(name).contains(q);
+                JSONArray aliases=item.optJSONArray("aliases");
+                if(aliases!=null)for(int n=0;n<aliases.length();n++)match|=Series.searchKey(aliases.optString(n)).contains(q);
+                if(!match)continue;
+                countExtra++;
+                TextView hit=a.action(feature,name+"    全 "+item.optInt("episodes")+" 集",false,()->openSearch(name,item));
+                hit.setLayoutParams(new LinearLayout.LayoutParams(W,H));a.gap(feature,8);
+            }
+            if(countExtra>0)status.setText("本地片库  "+(visible.size()+countExtra)+" 条");
+        }
         if(tab==3&&q.isEmpty()){
             status.setText((Series.error?"同步失败，显示缓存  ":"更新于  ")+when);
             drawHome(snap);

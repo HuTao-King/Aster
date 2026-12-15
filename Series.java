@@ -17,12 +17,15 @@ final class Series {
     static volatile Snapshot current;
     static volatile long attempted;
     static volatile boolean error;
+    static String searchKey(String text){
+        return java.text.Normalizer.normalize(text,java.text.Normalizer.Form.NFKC).toLowerCase(Locale.ROOT).replaceAll("[\\s·・：:._()（）《》!！-]","");
+    }
     static final class Entry {
         final long id;
         final String title,info,badge,cover,sub,key;
         Entry(JSONArray row)throws JSONException{
             id=row.getLong(0);title=row.getString(1);info=row.optString(2);badge=row.optString(3);
-            cover=row.optString(4);sub=row.optString(5);key=(title+" "+sub).toLowerCase(Locale.ROOT);
+            cover=row.optString(4);sub=row.optString(5);key=searchKey(title+" "+sub);
             if(id<=0||title.trim().isEmpty())throw new JSONException("Invalid title");
         }
         JSONArray json(){return new JSONArray().put(id).put(title).put(info).put(badge).put(cover).put(sub);}

@@ -69,7 +69,7 @@ struct PlayerLibrary: UIViewRepresentable {
             }
             guard let url = URL(string:sites[kind] == nil ? "https://api.bilibili.com/pgc/"+path : path) else {replyHandler(nil,"地址错误");return}
             var request = URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:15)
-            request.setValue("Aster/0.8.2 iOS", forHTTPHeaderField:"User-Agent")
+            request.setValue("Aster/0.8.3 iOS", forHTTPHeaderField:"User-Agent")
             URLSession.shared.dataTask(with:request) { data,response,_ in
                 DispatchQueue.main.async {
                     guard let data = data, data.count < 12000000, (response as? HTTPURLResponse)?.statusCode == 200,

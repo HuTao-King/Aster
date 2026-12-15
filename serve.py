@@ -41,7 +41,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 return self.send_error(404)
             try:
-                data=subprocess.check_output(['curl','-q','-fsS','--max-time','15','--max-filesize','12000000','-A','Aster/0.8.2 iOS',url if lookup else 'https://api.bilibili.com/pgc/'+query])
+                data=subprocess.check_output(['curl','-q','-fsS','--max-time','15','--max-filesize','12000000','-A','Aster/0.8.3 iOS',url if lookup else 'https://api.bilibili.com/pgc/'+query])
                 if lookup: data=json.dumps(data.decode(),ensure_ascii=False).encode()
                 else: json.loads(data)
             except (ValueError,subprocess.SubprocessError):

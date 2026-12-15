@@ -37,7 +37,7 @@ export default {
   try{
    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000)
    try{
-    const r=await fetch('https://api.bilibili.com/pgc/'+endpoint,{redirect:'error',headers:{Accept:'application/json','User-Agent':'Aster/0.8.2'},signal:ctrl.signal})
+    const r=await fetch('https://api.bilibili.com/pgc/'+endpoint,{redirect:'error',headers:{Accept:'application/json','User-Agent':'Aster/0.8.3'},signal:ctrl.signal})
     if(!r.ok)throw Error()
     const payload=await r.json()
     if(payload.code!==0)throw Error()

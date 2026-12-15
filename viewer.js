@@ -1,3 +1,116 @@
+function animeKey(s){
+ return String(s||'').normalize('NFKC').toLowerCase().replace(/[\s·・：:._\-()（）《》!！]/g,'')
+}
+async function readDirectory(kind,id){
+ if(typeof api==='function')return api(kind,id)
+ const r=await fetch('/api/'+kind+'/'+encodeURIComponent(id))
+ if(!r.ok)throw Error()
+ return r.json()
+}
+function sameAnime(a,b){
+ const names=s=>s.split(/[／/]/).map(animeKey).filter(n=>n.length>=2)
+ return animeKey(a)===animeKey(b)||names(a).some(n=>names(b).includes(n))
+}
+function siteResults(key,html,query){
+ const site=asterDirectories[key],found=new Map(),q=animeKey(query)
+ if(!q)return []
+ for(const [,attrs,text] of html.matchAll(/<a\s+([^>]{1,2400})>\s*([^<]{0,180})/gi)){
+  const href=attrs.match(/(?:^|\s)href=["']([^"']+)["']/i)?.[1]||''
+  const path=href.startsWith(site.origin+'/')?href.slice(site.origin.length):href
+  if(!path.startsWith(site.show))continue
+  const id=path.slice(site.show.length).match(/^(\d{1,9})\.html$/)?.[1]
+  const name=(attrs.match(/(?:^|\s)title=["']([^"']+)["']/i)?.[1]||text).replace(/&amp;/g,'&').trim()
+  if(id&&animeKey(name).includes(q)&&!found.has(id))found.set(id,{id,name,key})
+ }
+ return [...found.values()].sort((a,b)=>Number(animeKey(b.name)===q)-Number(animeKey(a.name)===q))
+}
+function siteEpisodes(key,html,id){
+ const site=asterDirectories[key],nums=new Set()
+ for(const [,href,label] of html.matchAll(/<a\s+[^>]{0,1200}?\bhref=["']([^"']+)["'][^>]{0,800}>\s*(?:第\s*)?(\d{1,5})\s*[集话]?\s*<\/a>/gi)){
+  const path=href.startsWith(site.origin+'/')?href.slice(site.origin.length):href
+  const prefix=site.play+id+'-'
+  if(path.startsWith(prefix)&&/^\d{1,4}-\d{1,6}\.html$/.test(path.slice(prefix.length))&&+label>0)nums.add(+label)
+ }
+ return [...nums].sort((a,b)=>b-a).map(n=>[n,'第 '+n+' 集'])
+}
+function onlineLookup(host,query,close,local){
+ const panel=document.createElement('section')
+ panel.style.cssText='position:fixed;inset:0;z-index:60;background:#141114;color:#fff7f4;overflow:auto;font:15px system-ui;padding:calc(16px + env(safe-area-inset-top)) 16px 40px'
+ const btn=(parent,name,action)=>{
+  const b=document.createElement('button');b.textContent=name
+  b.style.cssText='color:#fff7f4;background:#2b2329;border:none;border-radius:13px;min-height:44px;text-align:left;padding:12px 15px;font:600 15px system-ui'
+  b.onclick=action;parent.append(b);return b
+ }
+ const header=document.createElement('div');header.style.cssText='display:flex;gap:16px;align-items:center'
+ panel.append(header)
+ const back=btn(header,'‹ 返回',()=>window.asterBack())
+ const title=document.createElement('strong');header.append(title)
+ const results=document.createElement('div'),detail=document.createElement('div')
+ panel.append(results,detail)
+ const hitsBySite={}
+ let generation=0
+ const display=()=>{
+  host.replaceChildren(panel);title.textContent=query;results.hidden=false;detail.hidden=true
+  window.asterBack=()=>{generation++;host.replaceChildren();close()}
+ }
+ display()
+ async function open(hit){
+  const seq=++generation
+  title.textContent=hit.name;results.hidden=true;detail.hidden=false;detail.textContent='正在读取选集…'
+  window.asterBack=()=>{generation++;display()}
+  try{
+   const html=hit.episodes?'':await readDirectory(hit.key+'Show',hit.id)
+   if(seq!==generation)return
+   const primary=hit.episodes?Array.from({length:hit.episodes},(_,i)=>[hit.episodes-i,'第 '+(hit.episodes-i)+' 集']):siteEpisodes(hit.key,html,hit.id)
+   const cache={[hit.key]:{id:hit.id,html}}
+   const other=hit.key==='bus'?'sakura':'bus'
+   if(hit.episodes){cache[hit.key].lines=hit.lines;cache[other]={id:hit.other};window.asterBack=()=>{generation++;host.replaceChildren();close()}}
+   const matches=(hitsBySite[other]||[]).filter(x=>sameAnime(hit.name,x.name))
+   const eps=primary.slice()
+   if(matches.length===1){
+    const id=matches[0].id
+    cache[other]={id}
+    try{
+     const second=await Promise.race([readDirectory(other+'Show',id),new Promise(resolve=>setTimeout(()=>resolve(null),3500))])
+     if(seq!==generation)return
+     if(second){
+      cache[other].html=second
+      const seen=new Set(primary.map(row=>row[0]))
+      eps.push(...siteEpisodes(other,second,id).filter(row=>!seen.has(row[0])))
+      eps.sort((a,b)=>b[0]-a[0])
+     }
+    }catch{}
+   }
+   if(!eps.length)throw Error()
+   detail.replaceChildren()
+   const grid=document.createElement('div')
+   grid.style.cssText='margin-top:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px'
+   detail.append(grid)
+   for(const [n,label] of eps)btn(grid,label,()=>{
+    const backToResults=window.asterBack
+    const showAgain=()=>{host.replaceChildren(panel);window.asterBack=backToResults}
+    const pick={preferred:asterDirectories[primary.some(row=>row[0]===n)?hit.key:other].name,cache}
+    mountPlayer(host,hit.name,-(Number(hit.id)*2+(hit.key==='bus'?1:0)+2),n,label,[pick],eps,showAgain)
+   })
+  }catch{if(seq===generation){detail.textContent='暂时没有可用选集  ';btn(detail,'重试',()=>open(hit))}}
+ }
+ for(const [key,site] of Object.entries(asterDirectories)){
+  if(local){open(local);return}
+  const h=document.createElement('h3');h.textContent=site.name;h.style.color='#ffab98';results.append(h)
+  const list=document.createElement('div');list.style.cssText='display:grid;gap:8px';results.append(list)
+  async function load(){
+   list.textContent='搜索中…'
+   try{
+    const rows=siteResults(key,await readDirectory(key+'Search',query),query)
+    hitsBySite[key]=rows
+    list.replaceChildren()
+    if(!rows.length)list.textContent='未找到匹配的番剧'
+    for(const hit of rows)btn(list,hit.name,()=>open(hit))
+   }catch{list.textContent='连接失败';btn(list,'重新搜索',load)}
+  }
+  load()
+ }
+}
 // Only read links from the site. Never attach third-party markup to the app.
 const asterDirectories={
  sakura:{name:'樱花动漫',origin:'https://yhdmm.cc',search:'/search?search=',show:'/vod/',play:'/play/',seeds:{'名侦探柯南':'1280','吞噬星空':'1815'}},
@@ -15,7 +128,7 @@ function directoryLinks(site,html,title,id,number){
    if(!path.startsWith(site.show))continue
    const key=path.slice(site.show.length).match(/^(\d{1,9})\.html$/)?.[1]
    const label=attrs.match(/(?:^|\s)title=["']([^"']+)["']/i)?.[1]||text
-   if(key&&normal(label)===normal(title))found.add(key)
+   if(key&&sameAnime(normal(label),normal(title)))found.add(key)
   }else if(path.startsWith(site.play+id+'-')&&/^\d{1,4}-\d{1,6}\.html$/.test(path.slice((site.play+id+'-').length))){
    const n=text.trim().match(/^(?:第\s*)?(\d{1,5})\s*[集话]?$/)?.[1]
    if(n&&Number(n)===number)found.add(site.origin+path)
@@ -29,13 +142,17 @@ async function directoryTarget(key,title,episode,label,read,cache){
  const n=episode?Number(label.match(/^第\s*(\d{1,5})\s*[集话]/)?.[1]):1
  let id=cache.id||Object.prototype.hasOwnProperty.call(site.seeds,title)&&site.seeds[title]
  if(!id){
-  const hits=directoryLinks(site,await read(key+'Search',title),title)
+  const hits=directoryLinks(site,await read(key+'Search',title.split(/[／/]/)[0]),title)
   if(hits.length!==1)return search
   id=hits[0]
  }
  cache.id=id
  const show={suffix:'无对应集数'}
  if(!n)return show
+ if(key==='bus'&&cache.lines){
+  const urls=cache.lines.map(line=>site.origin+site.play+id+'-'+line+'-'+n+'.html')
+  return {url:urls[0],urls,suffix:'第 '+n+' 集'}
+ }
  try{
   if(!cache.html)cache.html=await read(key+'Show',id)
   const urls=directoryLinks(site,cache.html,title,id,n)
@@ -112,6 +229,7 @@ function customVideo(value){
 }
 // Aster's controls remain outside the provider iframe. No redirect or popup permissions.
 function mountPlayer(host, title, series, episode, label, choices, episodes, close) {
+  if(series===-1)return onlineLookup(host,title,close,choices[0])
   const sheet=document.createElement('style')
   sheet.textContent=`
   .av{position:fixed;z-index:50;inset:0;color:#fff7f4;background:#141114;display:flex;flex-direction:column;overflow:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);font:15px system-ui}
@@ -119,6 +237,9 @@ function mountPlayer(host, title, series, episode, label, choices, episodes, clo
   .av button.active{background:#ff9d89;color:#2a1318}.av header,.av footer,.av nav{display:flex;align-items:center;gap:9px;padding:10px 14px;overflow-x:auto;flex:none}
   .av header strong,.av footer span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .av footer{border-bottom:1px solid #3b2c34}.av footer span,.av p{color:#d1bdc1;font-size:13px}
+  .av .clock:not([hidden]){display:flex;align-items:center;gap:8px;justify-content:center;padding:8px;flex:none}
+  .av .clock input{width:68px;font-size:16px;background:#2b2329;color:white;border:none;border-radius:10px;padding:10px}
+  .av .clock button{background:#ff9d89;color:#2a1318}
   .av .stage{position:relative;height:clamp(200px,56.25vw,50vh);background:#000;flex:none}
   .av iframe,.av video{display:block;width:100%;height:100%;border:0;background:black}
   .av .items{padding:10px 15px;overflow:auto;flex:1}.av h3{font-size:18px;margin:6px 0 14px}
@@ -131,7 +252,7 @@ function mountPlayer(host, title, series, episode, label, choices, episodes, clo
   .av .party p{margin:8px 0 4px}.av header button:last-child{color:#ff9d89}
   .av .stage{overflow:hidden;background:#060609}
   .av button{min-height:44px;transition:background-color .15s ease-out}
-  .av footer{gap:6px;padding:10px}.av footer button{padding:10px 12px}.av footer button:first-child{color:#241117;background:#ff9888}
+  .av footer{gap:4px;padding:8px}.av footer button{padding:10px 8px}.av footer button:first-child{color:#241117;background:#ff9888}
   .av nav{padding:14px;gap:8px;background:#211b21}.av nav button.search{color:#ffc196;border:1px solid #694437}
   .av .items button{line-height:1.5;margin-bottom:8px;padding:13px 16px}
   .av header{padding:12px}.av header strong{font-size:16px}
@@ -142,7 +263,7 @@ function mountPlayer(host, title, series, episode, label, choices, episodes, clo
   `
   const panel=document.createElement('section')
   panel.className='av'
-  panel.innerHTML='<header><button>‹ 返回</button><strong></strong></header><div class="stage"></div><footer><button>换源</button><span></span><button>重试</button><button>全屏</button></footer><nav hidden></nav><div class="items"><h3></h3><div></div></div>'
+  panel.innerHTML='<header><button>‹ 返回</button><strong></strong></header><div class="stage"></div><footer><button>换源</button><span></span><button>重试</button><button>全屏</button><button class="jump" hidden>跳转</button></footer><form class="clock" hidden><input type="number" inputmode="numeric" min="0" max="9999" name="minutes" aria-label="分钟" required>分<input type="number" inputmode="numeric" min="0" max="59" name="seconds" aria-label="秒" required>秒<button type="submit">跳到这里</button></form><nav hidden></nav><div class="items"><h3></h3><div></div></div>'
   host.asterEpisodes=null
   host.replaceChildren(sheet,panel)
   const find=s=>panel.querySelector(s)
@@ -150,7 +271,7 @@ function mountPlayer(host, title, series, episode, label, choices, episodes, clo
   const [change,retry,expand]=panel.querySelectorAll('footer button')
   const film=series===0
   const initial=choices.slice()
-  let timeout,hls
+  let timeout,hls,cleanupVideo
   let selected=0,last=0,track=null,version=0
   const key='aster-time-'+episode
   if(film)try{last=Number(localStorage.getItem(key))||0}catch{}
@@ -162,6 +283,8 @@ function mountPlayer(host, title, series, episode, label, choices, episodes, clo
     try{localStorage.setItem(key,String(last))}catch{}
   }
   function destroy(){
+    cleanupVideo?.();cleanupVideo=null
+    find('.clock').hidden=true;find('.jump').hidden=true
     clearTimeout(timeout);version++;remember()
     if(hls){hls.destroy();hls=null}
     if(track){track.onerror=null;track.pause();track.removeAttribute('src');track.load();track=null}
@@ -171,9 +294,11 @@ function mountPlayer(host, title, series, episode, label, choices, episodes, clo
   find('header button').onclick=exit
   find('header strong').textContent=title
   const directories={sakura:{},bus:{}}
+  if(series<0&&initial[0]?.cache)Object.assign(directories,initial[0].cache)
   let activeDirectory=null,activeLine=0
-  async function select(index,line=0){
+  async function select(index,line=0,attempt=0,target=null,allowAlternate=true){
     destroy()
+    if(target!==null)last=target
     const token=version
     let entry=choices[index]
     selected=index
@@ -185,18 +310,17 @@ function mountPlayer(host, title, series, episode, label, choices, episodes, clo
     nav.hidden=true
     const fail=(message)=>{if(token===version){
       clearTimeout(timeout)
+      if(allowAlternate&&series<0&&entry.directory&&attempt===0){
+        const alt=choices.findIndex(x=>x.directory&&x.directory!==entry.directory&&directories[x.directory]?.id)
+        if(alt>=0){select(alt,0,0,null,false);return}
+      }
       if(film&&index<choices.length-1){select(index+1);return}
       state.textContent=typeof message==='string'?message:'播放失败，请换线';nav.hidden=false
     }}
     activeDirectory=entry.directory;activeLine=line
     if(entry.directory){
       state.textContent='正在匹配'+entry.name
-      const read=async(kind,id)=>{
-        if(typeof api==='function')return api(kind,id)
-        const r=await fetch('/api/'+kind+'/'+encodeURIComponent(id))
-        if(!r.ok)throw Error()
-        return r.json()
-      }
+      const read=readDirectory
       let result
       try{result=await directoryTarget(entry.directory,title,episode,label,read,directories[entry.directory])}
       catch{fail('读取片源失败，请重试');return}
@@ -227,16 +351,95 @@ function mountPlayer(host, title, series, episode, label, choices, episodes, clo
     if(film||entry.direct){
       const video=document.createElement('video');track=video
       video.controls=true;video.playsInline=true;video.autoplay=true;video.preload='metadata'
-      video.onplaying=()=>{if(token===version){state.textContent=entry.name;video.dataset.loaded="1";clearTimeout(timeout)}}
-      video.onloadedmetadata=()=>{if(token!==version)return;if(last>0&&last<video.duration-2)video.currentTime=last}
-      video.oncanplay=()=>{if(token===version&&video.paused){clearTimeout(timeout);state.textContent="点击播放"}}
-      video.ontimeupdate=remember
-      video.onended=()=>{last=0;try{localStorage.removeItem(key)}catch{}}
-      video.onerror=fail
+      const resumeAt=last
+      let pending=resumeAt||null,restoring=resumeAt>0,recovering=false,stallTimer,wasPlaying=true
+      const current=()=>token===version&&track===video
+      const resetTimers=()=>{clearTimeout(timeout);clearTimeout(stallTimer)}
+      const position=()=>pending??(Number.isFinite(video.currentTime)?video.currentTime:0)
+      const recover=()=>{
+        if(!current()||recovering)return
+        resetTimers()
+        if(!entry.directory||attempt>=1){fail('暂时无法播放，请换线');return}
+        recovering=true
+        const target=position()
+        state.textContent='正在恢复播放'
+        select(index,line,attempt+1,target)
+      }
+      function buffering(){
+        if(!current())return
+        resetTimers()
+        state.textContent=video.seeking?'正在跳转':'正在缓冲'
+        stallTimer=setTimeout(()=>{
+          if(!current()||video.ended||video.readyState>=3)return
+          if(hls){hls.stopLoad();hls.startLoad(position())}
+          if(current())stallTimer=setTimeout(()=>{if(current()&&!video.ended&&video.readyState<3)recover()},15000)
+        },12000)
+      }
+      video.onplaying=()=>{
+        if(!current())return
+        wasPlaying=true
+        state.textContent=entry.name;video.dataset.loaded="1";resetTimers()
+      }
+      video.onloadedmetadata=()=>{
+        if(!current())return
+        const d=video.duration
+        if(restoring&&Number.isFinite(d)&&d>0){
+          restoring=false
+          if(resumeAt<d-0.25)video.currentTime=resumeAt
+          else pending=null
+        }
+      }
+      video.onwaiting=buffering
+      video.onseeking=()=>{
+        if(!current())return
+        if(!restoring)pending=video.currentTime
+        buffering()
+      }
+      video.onseeked=()=>{
+        if(!current())return
+        if(video.readyState>=3){resetTimers();state.textContent=video.paused?'点击播放':entry.name}
+        if(wasPlaying&&video.paused&&!video.ended)video.play().catch(()=>{})
+      }
+      video.onpause=()=>{if(current()&&!video.seeking&&!video.error)wasPlaying=false}
+      video.oncanplay=()=>{
+        if(!current())return
+        resetTimers()
+        state.textContent=video.paused?'点击播放':entry.name
+      }
+      video.ontimeupdate=()=>{
+        if(!current()||video.seeking||video.error||video.readyState<2)return
+        if(pending!==null&&Math.abs(video.currentTime-pending)<3)pending=null
+        if(!film)last=position()
+        else remember()
+      }
+      video.onended=()=>{if(!current())return;resetTimers();last=0;pending=null;if(film)try{localStorage.removeItem(key)}catch{}}
+      video.onerror=recover
+      const jump=find('.jump')
+      jump.hidden=false
+      jump.onclick=()=>{
+        const form=find('.clock')
+        form.hidden=!form.hidden
+        if(!form.hidden){
+          const n=Math.floor(position())
+          form.minutes.value=Math.floor(n/60);form.seconds.value=n%60
+          form.minutes.focus();form.minutes.select()
+        }
+      }
+      find('.clock').onsubmit=e=>{
+        e.preventDefault()
+        const form=e.currentTarget,seconds=Number(form.minutes.value)*60+Number(form.seconds.value)
+        if(!current()||!Number.isFinite(video.duration)||video.duration<=0){state.textContent='等待视频加载';return}
+        if(seconds>=video.duration){state.textContent='超过视频时长';return}
+        form.hidden=true;pending=last=seconds;wasPlaying=true
+        video.currentTime=seconds
+        video.play().catch(()=>{})
+      }
+      cleanupVideo=()=>{resetTimers();if(!film&&!video.ended)last=position()}
+      buffering()
       stage.append(video)
       if(entry.directory&&/\.m3u8(?:\?|$)/i.test(entry.url)&&window.Hls?.isSupported()&&!/iPhone|iPad|iPod/.test(navigator.userAgent)){
-        const engine=hls=new window.Hls({enableWorker:false,maxBufferLength:18,backBufferLength:15})
-        engine.on(window.Hls.Events.ERROR,(_,info)=>{if(info.fatal&&token===version)fail()})
+        const engine=hls=new window.Hls({enableWorker:false,startPosition:resumeAt||-1,maxBufferLength:24,backBufferLength:30})
+        engine.on(window.Hls.Events.ERROR,(_,info)=>{if(info.fatal&&current())recover()})
         engine.attachMedia(video)
         engine.loadSource(entry.url)
       }else video.src=entry.url
@@ -255,7 +458,7 @@ function mountPlayer(host, title, series, episode, label, choices, episodes, clo
   function render(usePreference=false){
     nav.replaceChildren()
     if(!film){
-      choices=asterOptions(title,series,episode,initial)
+      choices=asterOptions(title,series,episode,initial).filter(x=>series>=0||x.directory)
     }
     find('h3').textContent=label||title
     choices.forEach((src,i)=>{
@@ -302,7 +505,7 @@ function mountPlayer(host, title, series, episode, label, choices, episodes, clo
     if(!panel.isConnected||items.childElementCount)return
     for(const ep of rows){
       const b=document.createElement('button');b.textContent=ep[1];b.classList.toggle('active',ep[0]===episode)
-      b.onclick=()=>{episode=ep[0];try{localStorage.setItem("last"+series,JSON.stringify(episode))}catch{}label=ep[1];for(const x of items.children)x.classList.toggle('active',x===b);render()}
+      b.onclick=()=>{destroy();last=0;episode=ep[0];try{localStorage.setItem("last"+series,JSON.stringify(episode))}catch{}label=ep[1];for(const x of items.children)x.classList.toggle('active',x===b);render()}
       items.append(b)
     }
     }
