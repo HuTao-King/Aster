@@ -17,12 +17,22 @@
 - 首页支持中文名、英文名和类型搜索。点影片查看简介和许可。
 - 播放时点画面可暂停或拖动。横屏自动全屏，返回键退出全屏。
 - 收藏和播放进度只保存在手机里。卸载会清空记录。
-- 点“更新片源”会依次读取 Internet Archive 的公开元数据，检查已有影片的许可、时长和 MP4 地址。失败时保留旧地址。每次更新最多查询片单内的条目。
+- 点“片源”中的“更新已有播放地址”会依次读取 Internet Archive 的公开元数据，检查已有影片的许可、时长和 MP4 地址。失败时保留旧地址。每次更新最多查询片单内的条目。
 - 在线播放需要能访问 archive.org。片库只内置封面和目录。没有离线正片，没有外挂字幕。惊悚和成人主题见影片简介。
 
-## 加片
+## 0.2.1 增量采集
 
-在 catalog.py 的 films 列表添加已确认允许传播的动画条目。顺序是 Internet Archive 标识符、中文片名、英文片名、类型、简介。先核对原作者和授权。脚本只接受列出的 CC BY 版本，自动找 MP4、探测文件头和提取一张缩略图。请人工复核采集结果。执行 python3 catalog.py 后重打包。手机端更新只刷新已收录的条目。
+在电脑上运行 Python 3.9 以上版本和 curl。无需账号。进入源码目录执行以下命令。
+
+```sh
+python3 catalog.py
+```
+
+脚本读取 Internet Archive 搜索结果，筛选作者、片名及 CC BY 或 CC BY-SA 标签，按标题和标识符去重。只取 MP4 开头和封面，不下载正片。失败保留原片单。平台授权标签由上传者填写，不能替代人工核对。
+
+把 catalog.json 发到自己手机上，打开 Aster 的“片源”，点“导入采集片单”。保留已有条目，最多合计 60 部在线影片。片单不会自动同步。无需重新打包。手机里的“更新已有播放地址”仅刷新地址。
+
+默认查第一页 100 条记录，尝试最多 16 组新片。可用 python3 catalog.py --page 2 查下一页。若修改 QUERY 或 CREDIT，请同时核对媒体出处。不要把个人链接、登录信息写入片单。离线测试用 python3 test_catalog.py 。
 
 ## 构建
 
@@ -32,7 +42,7 @@ MainActivity.java 负责界面、播放、本地记录和片源更新。catalog.
 
 ## 署名
 
-影片及其缩略图来自 Blender Foundation、Blender Studio 和各片署名作者。每部片的 creator、license 和 id 见 catalog.json。原片页面为 https://archive.org/details/ 加 id。缩略图做了画面裁切。影片内容未修改。各片署名许可独立于本仓库代码。
+影片及缩略图来自 Blender、Morevna Project 和各片署名作者。缩略图按各片相同许可提供。每部片的 creator、license 和 id 见 catalog.json。原片页面为 https://archive.org/details/ 加 id。缩略图做了画面裁切。影片内容未修改。各片署名许可独立于本仓库代码。Pepper & Carrot 原作见 https://www.peppercarrot.com/ 。
 
 
 ## 检查播放逻辑

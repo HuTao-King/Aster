@@ -49,7 +49,10 @@ public class MainActivity extends Activity {
                 art.put(id(f),BitmapFactory.decodeByteArray(data,0,data.length));
             }
         }catch(Exception e){toast("片库读取失败");}
-        builtIns=films.size();loadLocal();sortLocal();home();
+        builtIns=films.size();
+        if(prefs.contains("online"))try{mergeOnline(new JSONArray(prefs.getString("online","[]")),false);}
+        catch(Exception e){toast("附加片单读取失败");}
+        loadLocal();sortLocal();home();
     }
     String read(InputStream s)throws IOException{
         try(InputStream in=s;ByteArrayOutputStream b=new ByteArrayOutputStream()){
@@ -118,6 +121,83 @@ public class MainActivity extends Activity {
         for(JSONObject f:films)if(local(f))data.put(f);
         prefs.edit().putString("local",data.toString()).apply();
     }
+    void sources(){
+        new AlertDialog.Builder(this).setTitle("在线片库").setItems(
+            new String[]{"导入采集片单","更新已有播放地址"},(dialog,index)->{
+                if(index==1){refresh();return;}
+                Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
+                        .addCategory(Intent.CATEGORY_OPENABLE);
+                try{startActivityForResult(picker,72);}catch(ActivityNotFoundException e){toast("未找到文件选择器");}
+            }).show();
+    }
+    JSONObject checked(JSONObject f)throws JSONException{
+        String key=f.getString("id"),url=f.getString("url"),license=f.getString("license");
+        String prefix="https://archive.org/download/"+key+"/";
+        if(!key.matches("[A-Za-z0-9_][A-Za-z0-9_.-]{1,149}")||key.startsWith("local-")
+            ||!url.startsWith(prefix)||url.length()>1800||url.contains("?")||url.contains("#")
+            ||!license.matches("https://creativecommons[.]org/licenses/(by|by-sa)/(3[.]0|4[.]0)/(us/)?"))return null;
+        String filename=Uri.decode(url.substring(prefix.length()));
+        if(!filename.endsWith(".mp4")||filename.contains("/")||filename.contains("\\")||filename.contains(".."))return null;
+        int seconds=f.getInt("seconds");
+        if(seconds<45||seconds>7200)return null;
+        JSONObject safe=new JSONObject();
+        for(String k:new String[]{"id","title","en","creator","tag","desc","license","url","cover"}){
+            String value=f.getString(k);
+            if(value.length()>(k.equals("cover")?140000:k.equals("url")?1800:500))return null;
+            safe.put(k,value);
+        }
+        if(safe.getString("title").trim().isEmpty())return null;
+        return safe.put("seconds",seconds);
+    }
+    void mergeOnline(JSONArray input,boolean persist)throws Exception{
+        if(input.length()>60)throw new IOException();
+        Set<String> ids=new HashSet<>(),names=new HashSet<>();
+        for(int i=0;i<builtIns;i++){
+            JSONObject f=films.get(i);ids.add(id(f));names.add(f.optString("title").toLowerCase(Locale.ROOT));
+        }
+        JSONArray saved=new JSONArray(prefs.getString("online","[]"));
+        List<JSONObject> fresh=new ArrayList<>();
+        Map<String,Bitmap> pictures=new HashMap<>();
+        int skipped=0;
+        for(int i=0;i<input.length();i++){
+            try{
+                JSONObject f=checked(input.getJSONObject(i));
+                if(f==null){skipped++;continue;}
+                String title=f.optString("title").toLowerCase(Locale.ROOT);
+                if(ids.contains(id(f))||names.contains(title))continue;
+                if(ids.size()>=60){skipped++;continue;}
+                byte[] b=Base64.decode(f.getString("cover"),Base64.DEFAULT);
+                BitmapFactory.Options opts=new BitmapFactory.Options();opts.inJustDecodeBounds=true;
+                BitmapFactory.decodeByteArray(b,0,b.length,opts);
+                if(!"image/jpeg".equals(opts.outMimeType)||opts.outWidth<1||opts.outHeight<1||opts.outWidth>4096||opts.outHeight>4096){skipped++;continue;}
+                opts.inJustDecodeBounds=false;
+                for(opts.inSampleSize=1;Math.max(opts.outWidth,opts.outHeight)/opts.inSampleSize>400;opts.inSampleSize*=2){}
+                Bitmap bitmap=BitmapFactory.decodeByteArray(b,0,b.length,opts);
+                if(bitmap==null){skipped++;continue;}
+                ids.add(id(f));names.add(title);fresh.add(f);pictures.put(id(f),bitmap);
+                if(persist)saved.put(f);
+            }catch(JSONException|IllegalArgumentException e){skipped++;}
+        }
+        if(persist&&!fresh.isEmpty())prefs.edit().putString("online",saved.toString()).apply();
+        films.addAll(builtIns,fresh);builtIns+=fresh.size();art.putAll(pictures);
+        if(persist){
+            if(!playingPage){section="发现";filter="全部";query="";home();}
+            toast("新增 "+fresh.size()+" 部，重复 "+(input.length()-fresh.size()-skipped)+" 部，无效或超限 "+skipped+" 部");
+        }
+    }
+    void importOnline(Uri file){
+        if(file==null||!"content".equals(file.getScheme())){toast("请选择采集脚本生成的 JSON 文件");return;}
+        syncing=true;home();
+        new Thread(()->{
+            try{
+                JSONArray data=new JSONArray(read(getContentResolver().openInputStream(file)));
+                main.post(()->{
+                    syncing=false;if(isFinishing()||isDestroyed())return;
+                    try{mergeOnline(data,true);}catch(Exception e){home();toast("片单格式错误或超过 60 部");}
+                });
+            }catch(Exception e){main.post(()->{syncing=false;if(!isDestroyed()&&!isFinishing()){if(!playingPage)home();toast("无法读取片单，请选择脚本生成的 JSON 文件");}});}
+        }).start();
+    }
     void choose(){
         if(importing){toast("正在读取视频");return;}
         Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("video/*")
@@ -127,6 +207,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==72&&result==RESULT_OK&&data!=null){importOnline(data.getData());return;}
         if(request!=71||result!=RESULT_OK||data==null)return;
         Set<Uri> uris=new LinkedHashSet<>();
         ClipData clip=data.getClipData();
@@ -277,7 +358,7 @@ public class MainActivity extends Activity {
         LinearLayout bar=box(p,true);
         grow(text(bar,"Aster",28,FG));
         action(bar,importing?"导入中":"导入",true,this::choose);gap(bar,6);
-        action(bar,syncing?"采集中…":"更新片源",false,this::refresh);
+        action(bar,syncing?"更新中…":"片源",false,()->{if(!syncing)sources();});
         gap(p,14);
         EditText input=new EditText(this);input.setText(query);input.setSingleLine(true);
         input.setTextColor(FG);input.setHintTextColor(SUB);input.setHint("搜索中文名、英文名或类型");
@@ -378,7 +459,7 @@ public class MainActivity extends Activity {
             gap(card,18);card.setOnClickListener(v->watch(f,false));
         }
         if(list.size()%2==1){gap(row,12);grow(box(row,false));}
-        if(section.equals("发现"))text(content,"Blender 开放电影  /  Internet Archive",12,SUB);
+        if(section.equals("发现"))text(content,"开放动画  /  Internet Archive",12,SUB);
     }
     void cover(ViewGroup p,JSONObject f,int h){
         if(local(f)){
@@ -539,7 +620,7 @@ public class MainActivity extends Activity {
                 try{
                     c=(HttpURLConnection)new URL("https://archive.org/metadata/"+id(f)).openConnection();
                     c.setConnectTimeout(7000);c.setReadTimeout(9000);c.setInstanceFollowRedirects(false);
-                    c.setRequestProperty("User-Agent","Aster/0.2.0 (Android open film catalog)");
+                    c.setRequestProperty("User-Agent","Aster/0.2.1 (Android open film catalog)");
                     if(c.getResponseCode()!=200)continue;
                     JSONObject data=new JSONObject(read(c.getInputStream()));
                     String license=data.getJSONObject("metadata").getString("licenseurl").replace("http:","https:");
