@@ -42,6 +42,7 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
         try{
+            mirrors=new JSONObject(read(getAssets().open("mirrors.json")));
             JSONArray a=new JSONArray(read(getAssets().open("catalog.json")));
             for(int i=0;i<a.length();i++){
                 JSONObject f=a.getJSONObject(i);
@@ -485,18 +486,36 @@ public class MainActivity extends Activity {
         ImageView img=new ImageView(this);img.setImageBitmap(art.get(id(f)));img.setScaleType(ImageView.ScaleType.CENTER_CROP);
         bg(img,PANEL,14);img.setClipToOutline(true);p.addView(img,W,h<0?W:dp(h));
     }
+    JSONObject mirrors=new JSONObject();
+    String manualSource=null;
+    void changeLine(){
+        if(selected==null||local(selected))return;
+        JSONObject movie=selected;
+        LinkedHashMap<String,String> options=new LinkedHashMap<>();
+        String mainUrl=prefs.getString("url"+id(movie),movie.optString("url"));
+        options.put(mainUrl,"默认线路");
+        if(!mainUrl.equals(movie.optString("url")))options.put(movie.optString("url"),"原始地址");
+        JSONArray nodes=mirrors.optJSONArray(id(movie));
+        if(nodes!=null)for(int i=0;i<nodes.length();i++)options.put(nodes.optString(i),"备用节点 "+(i+1));
+        String[] urls=options.keySet().toArray(new String[0]);
+        new AlertDialog.Builder(this).setTitle("选择播放线路").setItems(options.values().toArray(new String[0]),(d,w)->{
+            manualSource=urls[w];play(true);
+        }).setNegativeButton("取消",null).show();
+    }
     FrameLayout screen;
     LinearLayout controls;
     boolean active;
     void watch(JSONObject f,boolean start){
         ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(root.getWindowToken(),0);
         if(!playingPage)listOffset=scroll.getScrollY();
+        if(selected!=f)manualSource=null;
         selected=f;playingPage=true;page();
         screen=new FrameLayout(this);screen.setBackgroundColor(Color.BLACK);root.addView(screen,W,dp(225));
         cover(screen,f,W);
         controls=box(root,true);pad(controls,8,6);
         action(controls,"‹ 返回",false,this::back);
         state=text(controls,"",13,SUB);grow(state);state.setGravity(Gravity.CENTER);
+        if(!local(f)){action(controls,"换源",false,this::changeLine);gap(controls,6);}
         action(controls,"全屏",false,()->{if(video==null)play(true);setFull(true);});
         LinearLayout p=scroller();
         text(p,f.optString("title"),26,FG);text(p,f.optString("en")+"   /   "+length(f),14,LILAC);
@@ -519,9 +538,8 @@ public class MainActivity extends Activity {
         text(p,f.optString("creator"),14,SUB);
         text(p,"影片由 Internet Archive 提供，封面取自影片截图并裁切展示。",13,SUB);
         gap(p,8);
-        LinearLayout links=box(p,true);
-        action(links,"查看原片 ↗",false,()->open("https://archive.org/details/"+id(f)));gap(links,8);
-        action(links,"署名许可 ↗",false,()->open(f.optString("license")));
+        text(p,"archive.org/details/"+id(f),12,SUB).setTextIsSelectable(true);
+        text(p,f.optString("license"),12,SUB).setTextIsSelectable(true);
         }else{
             gap(p,10);action(p,"从片单移除",false,()->forget(f));
         }
@@ -533,9 +551,6 @@ public class MainActivity extends Activity {
             item.setLayoutParams(new LinearLayout.LayoutParams(W,H));
         }
         if(start)play(true);
-    }
-    void open(String url){
-        try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(ActivityNotFoundException e){toast("未找到浏览器");}
     }
     void setFull(boolean full){
         fullscreen=full;
@@ -581,7 +596,7 @@ public class MainActivity extends Activity {
             else setFull(false);
         });
         player.setOnErrorListener((mp,a,b)->{if(token==generation)failed();return true;});
-        String src=prefs.getString("url"+id(f),f.optString("url"));
+        String src=manualSource==null?prefs.getString("url"+id(f),f.optString("url")):manualSource;
         try{player.setVideoURI(Uri.parse(src));}
         catch(SecurityException|IllegalArgumentException e){failed();return;}
         main.postDelayed(()->{if(token==generation&&!ready)failed();},35000);
@@ -589,7 +604,7 @@ public class MainActivity extends Activity {
     void failed(){
         release();setFull(false);screen.removeAllViews();cover(screen,selected,W);
         playButton.setText("重试");state.setText("加载失败，请重试");
-        toast(local(selected)?"视频不可读或格式不支持，请检查原文件":"请检查网络或更新片源，也可打开原片");
+        toast(local(selected)?"视频不可读或格式不支持，请检查原文件":"请点击换源选择其他线路");
     }
     void save(){
         if(video!=null&&ready&&!ended){
